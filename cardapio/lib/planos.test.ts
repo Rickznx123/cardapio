@@ -11,13 +11,18 @@ const em = (ms: number) => new Date(agora + ms).toISOString();
 test("trial no prazo: liberada, dias arredondados para cima", () => {
   assert.equal(DIAS_TRIAL, 3);
   assert.deepEqual(situacaoPlano({ ativo: true, plano_status: "trial", trial_ate: em(DIAS_TRIAL * dia) }, agora),
-    { trial: true, liberada: true, diasRestantes: DIAS_TRIAL, emCarencia: false });
+    { trial: true, liberada: true, diasRestantes: DIAS_TRIAL, emCarencia: false, atrasado: false });
   assert.equal(situacaoPlano({ ativo: true, plano_status: "trial", trial_ate: em(2 * 3600_000) }, agora).diasRestantes, 1);
 });
 
 test("trial vencido, plano ativo, desativada pelo super admin", () => {
   assert.deepEqual(situacaoPlano({ ativo: true, plano_status: "trial", trial_ate: em(-1) }, agora),
-    { trial: true, liberada: false, diasRestantes: 0, emCarencia: false });
+    { trial: true, liberada: false, diasRestantes: 0, emCarencia: false, atrasado: false });
+  const ativo = (pago_ate: string, forma_assinatura: string | null) =>
+    situacaoPlano({ ativo: true, plano_status: "ativo", trial_ate: null, pago_ate, forma_assinatura }, agora).atrasado;
+  assert.equal(ativo(em(-dia), null), true); // ativado à mão, venceu ontem
+  assert.equal(ativo(em(-dia), "cartao"), false);
+  assert.equal(ativo(em(dia), "pix"), false);
   assert.equal(situacaoPlano({ ativo: true, plano_status: "trial", trial_ate: null }, agora).liberada, false);
   assert.equal(situacaoPlano({ ativo: true, plano_status: "ativo", trial_ate: em(-30 * dia) }, agora).liberada, true);
   assert.equal(situacaoPlano({ ativo: false, plano_status: "ativo", trial_ate: null }, agora).liberada, false);
@@ -43,6 +48,7 @@ test("lembretes da rotina: 3 dias antes e no dia, em dias de Cuiabá", () => {
   assert.equal(trial?.tipo, "trial_hoje");
   assert.equal(avisoDoDia({ plano_status: "trial", forma_assinatura: null, pago_ate: null, trial_ate: "2026-10-16T20:00:00Z", cortesia: true }, agora), null);
   assert.equal(avisoDoDia({ plano_status: "ativo", forma_assinatura: "cartao", pago_ate: "2026-10-16T15:00:00Z", trial_ate: null, cortesia: false }, agora), null);
+  assert.equal(avisoDoDia({ plano_status: "ativo", forma_assinatura: null, pago_ate: "2026-10-16T15:00:00Z", trial_ate: null, cortesia: false }, agora)?.tipo, "pix_3d"); // ativado à mão
   assert.equal(avisoDoDia({ plano_status: "vencido", forma_assinatura: "pix", pago_ate: "2026-10-13T15:00:00Z", trial_ate: null, cortesia: false }, agora), null);
 });
 

@@ -126,7 +126,8 @@ function titulo(e: Empresa) {
   if (e.plano_status === "trial") return "Teste grátis";
   if (e.plano_status === "cancelado") return "Assinatura cancelada";
   if (e.plano_status === "vencido") return "Plano vencido";
-  return e.forma_assinatura === "pix" ? "Plano ativo (Pix)" : "Assinatura ativa no cartão";
+  if (e.pago_ate && Date.parse(e.pago_ate) < Date.now() && e.forma_assinatura !== "cartao") return "Plano vencido";
+  return e.forma_assinatura === "pix" ? "Plano ativo (Pix)" : e.forma_assinatura === "cartao" ? "Assinatura ativa no cartão" : "Plano ativo";
 }
 
 // Painel ▸ Assinatura: situação, pagar, cancelar e histórico.

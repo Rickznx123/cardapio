@@ -32,6 +32,16 @@ export function FaixaTrial({ dias, assinar }: { dias: number; assinar: () => voi
   );
 }
 
+export function FaixaVencido({ pagoAte, assinar }: { pagoAte: string; assinar: () => void }) {
+  const fim = new Date(Date.parse(pagoAte) + 3 * 86_400_000).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" });
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-center gap-x-2 bg-red-100 px-4 py-2 text-center text-sm text-red-950 dark:bg-red-950 dark:text-red-100">
+      <span>Seu plano venceu. <b>O cardápio sai do ar em {fim}.</b></span>
+      <button onClick={assinar} className="font-bold underline underline-offset-2">Pagar agora</button>
+    </div>
+  );
+}
+
 export function Assinar({ empresa, fechar }: { empresa: Empresa; fechar: () => void }) {
   return (
     <Modal titulo={`Assinar o ${PRODUTO}`} fechar={fechar}>

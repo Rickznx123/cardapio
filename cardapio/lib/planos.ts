@@ -21,7 +21,10 @@ export type PlanoStatus = "trial" | "ativo" | "vencido" | "cancelado";
 
 // Espelha empresa_liberada() do banco (que é quem barra pedidos); aqui é só para a tela.
 export function situacaoPlano(
-  e: { ativo: boolean; plano_status: PlanoStatus; trial_ate: string | null; cortesia?: boolean; pago_ate?: string | null },
+  e: {
+    ativo: boolean; plano_status: PlanoStatus; trial_ate: string | null; cortesia?: boolean; pago_ate?: string | null;
+    forma_assinatura?: string | null;
+  },
   agora: number,
 ) {
   const restaMs = e.trial_ate ? Date.parse(e.trial_ate) - agora : 0;
@@ -34,6 +37,8 @@ export function situacaoPlano(
     // Arredonda para cima: com 2h restantes ainda é "1 dia".
     diasRestantes: trial ? Math.max(0, Math.ceil(restaMs / 86_400_000)) : null,
     emCarencia,
+    // Passou do pago_ate e ainda não pagou (Pix ou ativado à mão; o cartão o MP tenta de novo sozinho).
+    atrasado: e.plano_status === "ativo" && !e.cortesia && e.forma_assinatura !== "cartao" && pagoAteMs < agora,
   };
 }
 
@@ -52,7 +57,8 @@ export function avisoDoDia(
 ): { tipo: AvisoRotina; chave: string; vence: string } | null {
   if (e.cortesia) return null;
   const [base, vence] = e.plano_status === "trial" ? ["trial", e.trial_ate]
-    : e.plano_status === "ativo" && e.forma_assinatura === "pix" ? ["pix", e.pago_ate] : [null, null];
+    // Cartão renova sozinho; Pix e plano ativado à mão (sem forma) precisam de um pagamento novo.
+    : e.plano_status === "ativo" && e.forma_assinatura !== "cartao" ? ["pix", e.pago_ate] : [null, null];
   if (!base || !vence) return null;
   const dia = diaLocal(Date.parse(vence));
   const faltam = (Date.parse(dia) - Date.parse(diaLocal(agora))) / 86_400_000;

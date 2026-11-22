@@ -23,7 +23,7 @@ import { Equipe } from "./equipe";
 import { Estoque } from "./estoque";
 import { Mesas } from "./mesas";
 import { Pedidos } from "./pedidos";
-import { Assinar, Checklist, FaixaTrial, TesteEncerrado } from "./plano";
+import { Assinar, Checklist, FaixaTrial, FaixaVencido, TesteEncerrado } from "./plano";
 import { QrModal } from "./qr";
 import { carregarSessao, type Papel, supabase } from "./ui";
 import { Caixas } from "./vendas/caixas";
@@ -181,6 +181,7 @@ export default function Painel() {
         </header>
 
         {plano?.trial && <FaixaTrial dias={plano.diasRestantes ?? 0} assinar={() => setAssinar(true)} />}
+        {plano?.atrasado && empresa.pago_ate && <FaixaVencido pagoAte={empresa.pago_ate} assinar={() => setAssinar(true)} />}
         {erroStatusLoja && (
           <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
             {erroStatusLoja} A criação de pedidos pelo cardápio depende da confirmação do horário no servidor.

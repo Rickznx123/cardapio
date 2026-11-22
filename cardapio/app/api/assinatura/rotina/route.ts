@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   const { data: empresas, error: erroLista } = await admin.from("empresas")
     .select("id, plano_status, forma_assinatura, pago_ate, trial_ate, cortesia")
     .eq("ativo", true).eq("cortesia", false)
-    .or("plano_status.eq.trial,and(plano_status.eq.ativo,forma_assinatura.eq.pix)");
+    .or("plano_status.eq.trial,and(plano_status.eq.ativo,or(forma_assinatura.is.null,forma_assinatura.neq.cartao))");
   if (erroLista) {
     Sentry.captureException(erroLista, { tags: { rota: "assinatura-rotina" } });
     return NextResponse.json({ erro: erroLista.message }, { status: 500 });
