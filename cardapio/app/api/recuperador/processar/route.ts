@@ -103,6 +103,7 @@ export async function POST(request: Request) {
         if (erroAtualizacao) console.error("recuperador marcar falha:", erroAtualizacao);
         console.error("recuperador envio:", e);
         Sentry.captureException(e, { tags: { rota: "recuperador-processar" } });
+        break; // sessão caída falha todos: não gasta a vez dos próximos clientes nesta rodada
       }
 
       if (indice < (elegiveis?.length ?? 0) - 1) await aguardar(20_000 + Math.floor(Math.random() * 20_001));
