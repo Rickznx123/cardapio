@@ -4,11 +4,12 @@ import { donoLogado, sincronizarCartao } from "@/lib/assinatura";
 import { cancelarAssinatura, criarAssinaturaCartao } from "@/lib/mercadopago";
 import { cartaoAtivo } from "@/lib/planos";
 import { createAdminClient } from "@/lib/supabase/server";
+import { SITE_URL } from "@/lib/marca";
 
 const erro = (msg: string, status: number) => NextResponse.json({ erro: msg }, { status });
 
 // Cria a assinatura mensal no MP e devolve o link do checkout (o dono informa o cartão lá).
-export async function POST(request: Request) {
+export async function POST() {
   const dono = await donoLogado();
   if (!dono) return erro("Sem permissão", 403);
   const { empresa, email } = dono;
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   try {
     // Checkout anterior abandonado: cancela para não ficar uma segunda assinatura pendente no MP.
     if (empresa.mp_preapproval_id) await cancelarAssinatura(empresa.mp_preapproval_id).catch(() => {});
-    const url = await criarAssinaturaCartao(createAdminClient(), empresa, email, new URL(request.url).origin);
+    const url = await criarAssinaturaCartao(createAdminClient(), empresa, email, SITE_URL);
     return NextResponse.json({ url });
   } catch (e) {
     console.error("assinatura cartão:", e);

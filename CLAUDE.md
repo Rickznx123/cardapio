@@ -7,7 +7,9 @@ Interface 100% em português (pt-BR), valores em R$.
 - Next.js (App Router) + TypeScript + Tailwind
 - Supabase: Postgres, Auth, Storage (bucket `fotos`), Realtime
 - `@supabase/ssr` para auth no server
-- Deploy: Vercel
+- Deploy: Vercel e VPS (Docker + Caddy; `.github/workflows/deploy.yml` → `deploy/vps.sh`, instalado em `/opt/cardapio/deploy.sh`).
+  Domínio vem de `NEXT_PUBLIC_SITE_URL` no build (variável do GitHub; vazio = produção, `lib/marca.ts`).
+  Fora da produção, conectar/desconectar WhatsApp só para as empresas em `WHATSAPP_EMPRESAS_TESTE` (ids separados por vírgula).
 - Banco já definido em `schema.sql` (fonte da verdade — não alterar sem pedir).
   Mudanças posteriores também vão em `migrations/NNN_nome.sql` (só o delta, para bancos já criados).
 - App Next fica em `cardapio/` (Next 16: middleware se chama `proxy.ts`; `cacheComponents` ligado,
@@ -139,3 +141,6 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   `pagamentos`, `emails_enviados`, `registrar_pagamento_mp`; `empresa_liberada` com cortesia e carência; `superadmin_empresas` devolve assinatura.
   Agendar `POST /api/assinatura/rotina?secret=CRON_SECRET` às `0 13 * * *` (SQL no fim da migration).
 - `020_assinatura_estorno.sql`: status `estornado` em `pagamentos`; `registrar_pagamento_mp` devolve os dias no estorno.
+- `021_fechar_comanda_finaliza.sql`: `fechar_comanda` também passa os pedidos da mesa para `entregue`; limpa os já presos em mesas fechadas.
+- `022_imprimir_opcional.sql`: `criar_pedido_mesa` ganha `p_imprimir` (default true); `false` grava `impresso_em` e o painel não imprime.
+  O app do garçom pergunta "Imprimir este pedido?" ao enviar.

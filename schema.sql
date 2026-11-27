@@ -596,7 +596,8 @@ grant execute on function public.criar_pedido_balcao(uuid, tipo_pedido, jsonb, t
 create or replace function public.criar_pedido_mesa(
   p_mesa_id     uuid,
   p_itens       jsonb,
-  p_observacao  text default null
+  p_observacao  text default null,
+  p_imprimir    boolean default true
 )
 returns json
 language plpgsql security definer set search_path = public
@@ -625,8 +626,10 @@ begin
   update empresas set ultimo_pedido = ultimo_pedido + 1 where id = v_mesa.empresa_id
   returning ultimo_pedido into v_numero;
 
-  insert into pedidos (empresa_id, numero, tipo, comanda_id, membro_id, observacao, origem)
-  values (v_mesa.empresa_id, v_numero, 'mesa', v_comanda, v_membro, nullif(p_observacao, ''), 'garcom')
+  -- impresso_em preenchido = o painel não imprime (garçom escolheu só lançar na comanda).
+  insert into pedidos (empresa_id, numero, tipo, comanda_id, membro_id, observacao, origem, impresso_em)
+  values (v_mesa.empresa_id, v_numero, 'mesa', v_comanda, v_membro, nullif(p_observacao, ''), 'garcom',
+          case when p_imprimir then null else now() end)
   returning id into v_pedido;
 
   v_sub := _adicionar_itens(v_pedido, v_mesa.empresa_id, p_itens);
@@ -637,7 +640,7 @@ begin
   return json_build_object('id', v_pedido, 'numero', v_numero, 'comanda_id', v_comanda, 'total', v_sub);
 end;
 $$;
-grant execute on function public.criar_pedido_mesa(uuid, jsonb, text) to authenticated;
+grant execute on function public.criar_pedido_mesa(uuid, jsonb, text, boolean) to authenticated;
 
 -- Fecha a comanda e marca como pagos os pedidos dela (não cancelados), numa transação só.
 create or replace function public.fechar_comanda(p_comanda_id uuid, p_forma_pagamento forma_pagamento)
@@ -655,6 +658,10 @@ begin
 
   update pedidos set pago = true, pago_em = now(), forma_pagamento = p_forma_pagamento
   where comanda_id = p_comanda_id and status <> 'cancelado' and not pago;
+
+  -- Mesa fechada = pedidos finalizados; senão ficam "novo" para sempre na fila do painel.
+  update pedidos set status = 'entregue'
+  where comanda_id = p_comanda_id and status not in ('cancelado', 'entregue');
 
   update comandas set status = 'fechada', fechada_em = now() where id = p_comanda_id;
 end;

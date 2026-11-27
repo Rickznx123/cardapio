@@ -8,6 +8,7 @@ import { decidir } from "@/lib/whatsapp/decidir";
 import { baixarMidia, numeroConectado } from "@/lib/whatsapp/evolution";
 import { preencher, variaveisEmpresa } from "@/lib/whatsapp/mensagens";
 import { CAMPOS_EMPRESA, enviar, foiDoBot, iaDisponivel, primeiraVez, responderIA, secretOk, textoAtivo, transcrever } from "@/lib/whatsapp/servidor";
+import { SITE_URL } from "@/lib/marca";
 
 type Key = { id: string; remoteJid: string; fromMe: boolean; remoteJidAlt?: string; senderPn?: string };
 type Msg = {
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   if (!secretOk(request)) return NextResponse.json({ erro: "Não autorizado" }, { status: 401 });
   const corpo = await request.json().catch(() => null);
   if (!corpo?.instance) return NextResponse.json({ ok: true });
-  const origem = new URL(request.url).origin;
+  const origem = SITE_URL;
   // Roda depois da resposta: erro aqui não chega ao onRequestError, por isso o captureException.
   after(() => processar(corpo, origem).catch((e) => {
     console.error("whatsapp webhook:", e);

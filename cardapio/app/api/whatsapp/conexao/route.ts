@@ -4,14 +4,21 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { criarInstancia, desconectar, estado, nomeInstancia, numeroConectado, obterQr } from "@/lib/whatsapp/evolution";
 import { TIPOS } from "@/lib/whatsapp/mensagens";
 import { eDono, iaDisponivel } from "@/lib/whatsapp/servidor";
+import { PRODUCAO, SITE_URL } from "@/lib/marca";
 
 const erro = (msg: string, status: number) => NextResponse.json({ erro: msg }, { status });
+// Teste e produção dividem banco e Evolution: fora da produção só conecta/desconecta as empresas de teste,
+// senão o webhook da instância de uma loja real passaria a apontar para o domínio de teste.
+const foraDoTeste = (empresaId: string) =>
+  !PRODUCAO && !(process.env.WHATSAPP_EMPRESAS_TESTE ?? "").split(",").map((s) => s.trim()).includes(empresaId);
+const SO_TESTE = "Neste ambiente de teste só é possível conectar o WhatsApp de empresas de teste.";
 const empresaDaUrl = (request: Request) => new URL(request.url).searchParams.get("empresa_id");
 
 // Conectar: cria a conexão (com mensagens padrão e config do bot) e a instância na Evolution. Devolve o QR.
 export async function POST(request: Request) {
   const { empresa_id } = await request.json().catch(() => ({}));
   if (!(await eDono(empresa_id))) return erro("Sem permissão", 403);
+  if (foraDoTeste(empresa_id)) return erro(SO_TESTE, 403);
   const admin = createAdminClient();
   const instancia = nomeInstancia(empresa_id);
 
@@ -27,7 +34,7 @@ export async function POST(request: Request) {
   const falha = seeds.find((r) => r.error);
   if (falha) return erro(falha.error!.message, 400);
 
-  const webhook = `${new URL(request.url).origin}/api/whatsapp/webhook?secret=${encodeURIComponent(process.env.WHATSAPP_WEBHOOK_SECRET ?? "")}`;
+  const webhook = `${SITE_URL}/api/whatsapp/webhook?secret=${encodeURIComponent(process.env.WHATSAPP_WEBHOOK_SECRET ?? "")}`;
   try {
     // Já existe na Evolution (ex.: conexão anterior sem desconectar)? Só pede um QR novo.
     const qr = await criarInstancia(instancia, webhook).catch(() => obterQr(instancia));
@@ -67,6 +74,7 @@ export async function GET(request: Request) {
 export async function DELETE(request: Request) {
   const empresa_id = empresaDaUrl(request);
   if (!(await eDono(empresa_id))) return erro("Sem permissão", 403);
+  if (foraDoTeste(empresa_id!)) return erro(SO_TESTE, 403);
   await desconectar(nomeInstancia(empresa_id!));
   const { error } = await createAdminClient().from("whatsapp_conexoes")
     .update({ status: "desconectado", numero: null, conectado_em: null }).eq("empresa_id", empresa_id!);

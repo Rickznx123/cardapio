@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
       { source: "/admin/:path*", destination: "/painel", permanent: false },
     ];
   },
+  output: "standalone", // imagem Docker enxuta para a VPS
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

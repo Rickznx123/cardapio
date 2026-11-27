@@ -5,6 +5,7 @@ import { numeroWhats } from "@/lib/telefone";
 import type { StatusPedido } from "@/lib/tipos";
 import { preencher, type TipoMensagem, variaveisEmpresa, variaveisPedido } from "@/lib/whatsapp/mensagens";
 import { CAMPOS_EMPRESA, enviar, primeiraVez, secretOk, textoAtivo } from "@/lib/whatsapp/servidor";
+import { SITE_URL } from "@/lib/marca";
 
 type Pedido = {
   id: string; empresa_id: string; status: StatusPedido; tipo: string; origem: string;
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const tipo = payload && avisoDe(payload);
   if (!tipo) return NextResponse.json({ ok: true });
   const { id, empresa_id, status } = payload.record!;
-  const origem = new URL(request.url).origin;
+  const origem = SITE_URL;
 
   after(async () => {
     try {

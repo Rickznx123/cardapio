@@ -18,17 +18,20 @@ export function Selecao({ empresaId, mesa, cancelar, enviado }: {
   const [obsGeral, setObsGeral] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [sucesso, setSucesso] = useState(false);
+  const [perguntando, setPerguntando] = useState(false);
 
   const preco = (id: string) => cardapio?.itens.find((i) => i.id === id)?.preco ?? 0;
   const qtd = linhas.reduce((s, l) => s + l.quantidade, 0);
   const total = linhas.reduce((s, l) => s + preco(l.item_id) * l.quantidade, 0);
 
-  async function enviar() {
+  async function enviar(imprimir: boolean) {
+    setPerguntando(false);
     setEnviando(true);
     const { error } = await supabase.rpc("criar_pedido_mesa", {
       p_mesa_id: mesa.id,
       p_itens: paraRpc(linhas),
       p_observacao: obsGeral.trim() || null,
+      p_imprimir: imprimir,
     });
     if (error) {
       setEnviando(false);
@@ -70,11 +73,31 @@ export function Selecao({ empresaId, mesa, cancelar, enviado }: {
           <input value={obsGeral} onChange={(e) => setObsGeral(e.target.value)} placeholder="Observação do pedido (opcional)"
             aria-label="Observação do pedido"
             className="mx-auto block h-12 w-full max-w-2xl rounded-xl border border-neutral-300 bg-transparent px-3 text-base dark:border-neutral-700" />
-          <button disabled={enviando} onClick={enviar}
+          <button disabled={enviando} onClick={() => setPerguntando(true)}
             className="mx-auto flex h-16 w-full max-w-2xl items-center justify-between rounded-2xl bg-rose-600 px-5 text-xl font-semibold text-white active:bg-rose-700 disabled:opacity-60">
             <span>{enviando ? "Enviando…" : `Enviar (${qtd})`}</span>
             <span>{brl(total)}</span>
           </button>
+        </div>
+      )}
+
+      {perguntando && (
+        <div role="dialog" aria-modal="true" aria-labelledby="pergunta-imprimir" onClick={() => setPerguntando(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center">
+          <div onClick={(e) => e.stopPropagation()}
+            className="animate-surgir w-full max-w-md space-y-3 rounded-2xl bg-(--background) p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+            <h2 id="pergunta-imprimir" className="text-xl font-bold">Imprimir este pedido?</h2>
+            <p className="text-neutral-600 dark:text-neutral-400">Mesa {mesa.numero} · {qtd} {qtd === 1 ? "item" : "itens"} · {brl(total)}</p>
+            <button autoFocus onClick={() => enviar(true)}
+              className="flex h-16 w-full items-center justify-center rounded-2xl bg-rose-600 text-xl font-semibold text-white active:bg-rose-700">
+              Imprimir e enviar
+            </button>
+            <button onClick={() => enviar(false)}
+              className="flex h-14 w-full items-center justify-center rounded-2xl border border-neutral-300 text-lg font-semibold active:bg-neutral-100 dark:border-neutral-700 dark:active:bg-neutral-800">
+              Só lançar na comanda
+            </button>
+            <button onClick={() => setPerguntando(false)} className="h-12 w-full text-neutral-500">Voltar</button>
+          </div>
         </div>
       )}
     </main>

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { montarMensagem, textoOferta, type ConfigRecuperador, type Oferta } from "@/lib/recuperador";
 import { enviar } from "@/lib/whatsapp/servidor";
+import { SITE_URL } from "@/lib/marca";
 
 export const maxDuration = 120;
 
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
         oferta: textoOferta(config.tipo_oferta as Oferta, Number(config.valor_oferta)),
         cupom: reserva.codigo,
         validade,
-        link_cardapio: `${new URL(request.url).origin}/${empresa.slug}`,
+        link_cardapio: `${SITE_URL}/${empresa.slug}`,
       });
 
       try {
