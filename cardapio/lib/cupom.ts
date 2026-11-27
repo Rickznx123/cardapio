@@ -38,17 +38,19 @@ const multilinha = (s: string) => s.trim() ? s.trim().split("\n").map((l) => `<p
 
 function documento(corpo: string, cfg: ConfigImpressao) {
   const largura = cfg.largura === 58 ? 58 : 80;
-  const fonte = largura === 58 ? 11 : 12;
+  // Térmica imprime fraco: sans-serif 900 com traço extra, tudo #000, sem cinza/opacidade.
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @page { size: ${largura}mm auto; margin: 0 }
-* { box-sizing: border-box }
-body { width: ${largura - 8}mm; margin: 0 auto; padding: 3mm 0 8mm; font: ${fonte}px/1.35 "Courier New", monospace; color: #000 }
-h1 { font-size: ${fonte + 3}px; text-align: center; margin: 0 0 2px }
+* { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; font-weight: 900; color: #000; -webkit-text-stroke: 0.4px #000 }
+body { width: ${largura === 58 ? 48 : 72}mm; margin: 0 auto; padding: 3mm 0 8mm; font-size: 15px; line-height: 1.3 }
+h1 { font-size: 18px; text-align: center; margin: 0 0 2px }
 p { margin: 0 }
-.c { text-align: center } .g { font-size: ${fonte + 10}px; font-weight: bold } .t { font-size: ${fonte + 3}px; font-weight: bold }
-hr { border: 0; border-top: 1px dashed #000; margin: 6px 0 }
+.c { text-align: center } .g { font-size: 26px } .t { font-size: 18px } .i { font-size: 16px } .total { font-size: 22px }
+hr { border: 0; border-top: 3px solid #000; margin: 6px 0 }
 .l { display: flex; justify-content: space-between; gap: 8px }
-.obs { font-weight: bold; font-size: ${fonte + 2}px; border: 2px solid #000; padding: 2px 4px; margin: 2px 0 4px 10px }
+.l > span:first-child { min-width: 0; overflow-wrap: anywhere }
+.l > span:last-child { white-space: nowrap; flex-shrink: 0 }
+.obs { font-size: 16px; border: 3px solid #000; padding: 3px 5px; margin: 3px 0 5px 8px }
 </style></head><body>${corpo}</body></html>`;
 }
 
@@ -60,7 +62,7 @@ function itens(p: PedidoBalcao, semPrecos = false) {
   return p.pedido_itens
     .map((i) => (semPrecos
       ? `<p class="t">${i.quantidade}x ${esc(i.nome)}</p>`
-      : linha(`${i.quantidade}x ${esc(i.nome)}`, brl(i.preco * i.quantidade))) +
+      : linha(`${i.quantidade}x ${esc(i.nome)}`, brl(i.preco * i.quantidade), "i")) +
       (i.ponto_carne ? `<div class="obs">PONTO: ${esc(i.ponto_carne)}</div>` : "") +
       (i.observacao ? `<div class="obs">» ${esc(i.observacao)}</div>` : ""))
     .join("");
@@ -93,7 +95,7 @@ export function cupomPedido(empresa: string, p: PedidoBalcao, config?: Partial<C
       `<hr>${linha("Subtotal", brl(p.subtotal))}` +
       (p.tipo === "entrega" ? linha("Taxa entrega", brl(p.taxa_entrega)) : "") +
       (p.desconto > 0 ? linha(`Cupom${p.cupons?.codigo ? ` (${esc(p.cupons.codigo)})` : ""}`, `-${brl(p.desconto)}`) : "") +
-      linha("TOTAL", brl(p.total), "t") +
+      linha("TOTAL", brl(p.total), "total") +
       pagamento(p) + fim(cfg)),
     cfg,
   );
@@ -120,7 +122,7 @@ export function preConta(empresa: string, mesa: number, pedidos: PedidoBalcao[],
     topo(empresa, cfg, new Date().toISOString()) +
     `<p class="c g">MESA ${mesa}</p><p class="c">CONFERÊNCIA DE CONTA</p><hr>` +
     validos.map((p) => `<p>Pedido #${p.numero} · ${hora(p.created_at)}</p>${itens(p)}`).join("<hr>") +
-    `<hr>${linha("TOTAL", brl(total), "t")}<hr><p class="c">Não é documento fiscal</p>` + fim(cfg),
+    `<hr>${linha("TOTAL", brl(total), "total")}<hr><p class="c">Não é documento fiscal</p>` + fim(cfg),
     cfg,
   );
 }

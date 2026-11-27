@@ -90,7 +90,7 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
 `signInWithPassword` no server. O e-mail nunca vai para o client. Caixa usa e-mail/senha normal no `/login`.
 
 ## Impressão
-- Cupom em HTML com `@page { size: 80mm auto; margin: 0 }`, fonte monoespaçada (`lib/cupom.ts`: `cupomPedido`, `preConta`).
+- Cupom em HTML com `@page { size: 80mm auto; margin: 0 }`, Arial 900 com traço, tudo #000, separadores 3px sólidos (contraste para térmica; `lib/cupom.ts`: `cupomPedido`, `preConta`, `cupomFechamento`).
 - `/painel` (seção Pedidos, sempre montada mesmo em outras seções) escuta `pedidos` no Realtime filtrado por `empresa_id`. No evento, busca pedido + itens pelo id
   (o payload do INSERT vem com total 0 e sem itens). Se o canal cair, reconecta em 3s e refaz o fetch completo.
 - Antes de imprimir, "reivindica": `update pedidos set impresso_em = now() where id = X and impresso_em is null`;
