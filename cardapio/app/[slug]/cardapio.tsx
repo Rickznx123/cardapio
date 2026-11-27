@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bike, Clock, Copy, CreditCard, Info, List, MapPin, MessageCircle, RotateCcw, Search, ShoppingBag, Star, Store, Timer, X,
 } from "lucide-react";
@@ -38,7 +38,7 @@ function snapshotAviso(key: string) {
   catch { return false; }
 }
 
-export function Cardapio({ empresa, categorias, itens, bairros, cupons, statusInicial }: Props) {
+export function Cardapio({ empresa, categorias, itens: itensCache, bairros, cupons, statusInicial }: Props) {
   const [salvo, setLinhas] = useArmazenado<LinhaCarrinho[]>(`carrinho:${empresa.slug}`, []);
   const [ultimo] = useArmazenado<UltimoPedido | null>(`ultimo:${empresa.slug}`, null);
   const [cupomInicial, setCupomInicial] = useState<string | null>(null);
@@ -47,6 +47,11 @@ export function Cardapio({ empresa, categorias, itens, bairros, cupons, statusIn
   const [codigoCopiado, setCodigoCopiado] = useState("");
   const [statusLoja, setStatusLoja] = useState(statusInicial);
   const [erroStatus, setErroStatus] = useState("");
+  // A página vem do cache (até ~60 s): disponibilidade ao vivo, conferida ao abrir e junto com o horário.
+  const [disponivel, setDisponivel] = useState<Map<string, boolean> | null>(null);
+  const itens = useMemo(() => disponivel
+    ? itensCache.map((i) => (disponivel.has(i.id) && disponivel.get(i.id) !== i.disponivel ? { ...i, disponivel: disponivel.get(i.id)! } : i))
+    : itensCache, [itensCache, disponivel]);
   const [aberto, setAberto] = useState(false);
   const [itemAberto, setItemAberto] = useState<ItemPublico | null>(null);
   const [info, setInfo] = useState(false);
@@ -59,8 +64,13 @@ export function Cardapio({ empresa, categorias, itens, bairros, cupons, statusIn
   useEffect(() => {
     let ativo = true;
     async function atualizarStatus() {
-      const { data, error } = await createClient().rpc("status_loja", { p_empresa_id: empresa.id });
+      const supabase = createClient();
+      const [{ data, error }, vivos] = await Promise.all([
+        supabase.rpc("status_loja", { p_empresa_id: empresa.id }),
+        supabase.from("itens").select("id, disponivel").eq("empresa_id", empresa.id),
+      ]);
       if (!ativo) return;
+      if (vivos.data) setDisponivel(new Map(vivos.data.map((i) => [i.id as string, i.disponivel as boolean])));
       if (error) {
         setErroStatus("Não foi possível atualizar o horário da loja. Tente recarregar o cardápio.");
         return;
@@ -72,6 +82,7 @@ export function Cardapio({ empresa, categorias, itens, bairros, cupons, statusIn
         setErroStatus("O status de funcionamento recebido é inválido. Tente recarregar o cardápio.");
       }
     }
+    void atualizarStatus();
     const timer = window.setInterval(() => void atualizarStatus(), 60_000);
     return () => { ativo = false; window.clearInterval(timer); };
   }, [empresa.id]);

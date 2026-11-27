@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { tagSlug } from "@/lib/cardapio-cache";
 import { erroSlug } from "@/lib/slug";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { numeroWhats } from "@/lib/telefone";
@@ -78,6 +80,7 @@ export async function POST(request: Request) {
     await admin.auth.admin.deleteUser(criado.user.id);
     return erro(erroMembro.message, 400);
   }
+  revalidateTag(tagSlug(slug), { expire: 0 }); // o endereço pode ter um "não encontrado" em cache
 
   const supabase = await createClient(); // grava os cookies de sessão na resposta
   const { error: erroLogin } = await supabase.auth.signInWithPassword({ email, password: senha });

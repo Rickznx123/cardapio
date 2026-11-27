@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { tagEmpresa, tagSlug } from "@/lib/cardapio-cache";
 import { erroSlug } from "@/lib/slug";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
@@ -53,6 +55,7 @@ export async function POST(request: Request) {
     await admin.auth.admin.deleteUser(criado.user.id);
     return erro(erroMembro.message, 400);
   }
+  revalidateTag(tagSlug(slug), { expire: 0 }); // o endereço pode ter um "não encontrado" em cache
   return NextResponse.json({ id: empresa.id });
 }
 
@@ -81,5 +84,6 @@ export async function PATCH(request: Request) {
   } else return erro("Dados inválidos", 400);
   const { error } = await admin.from("empresas").update(campos).eq("id", empresa_id);
   if (error) return erro(error.message, 400);
+  revalidateTag(tagEmpresa(empresa_id), { expire: 0 }); // ativo/plano mudam o que o cardápio mostra
   return NextResponse.json({ ok: true });
 }

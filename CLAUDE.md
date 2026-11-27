@@ -52,6 +52,11 @@ Interface 100% em português (pt-BR), valores em R$.
   Estorno/chargeback (`estornado`) de pagamento aprovado tira os dias que ele deu.
   E-mails (Resend) idempotentes por chave em `emails_enviados`. Env server only: `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `RESEND_API_KEY`.
 - Empresa inativa: cardápio mostra "indisponível" (checagem server com service role) e o painel bloqueia com aviso.
+- Cache do cardápio público (`/[slug]`, `lib/cardapio-cache.ts`): página estática (ISR) por loja, etiquetas `cardapio:{empresa_id}`
+  e `cardapio:slug:{slug}`, `cacheLife` revalidate 60 s / expire 10 min. O client do navegador (`lib/supabase/client.ts`) chama
+  `POST /api/cardapio/revalidar` (só membro, descarta as lojas dele) depois de escrever em itens/categorias/empresas/bairros/cupons/estoque
+  ou RPCs de ordem/estoque; superadmin e cadastro também descartam. O cardápio confere horário e disponibilidade ao vivo ao abrir.
+  Painel, garçom, pedido e APIs não usam esse cache. Teste: `npm run test:e2e` (contra um servidor, empresa de teste `teste-grande`).
 - Status `saiu` (saiu para entrega) só em pedidos de entrega, entre `pronto` e `entregue`.
 - Pagar sem caixa aberto é barrado no banco (trigger `pedidos_caixa`), inclusive via `fechar_comanda`.
 
@@ -61,7 +66,8 @@ Interface 100% em português (pt-BR), valores em R$.
 | `/` | visitante | landing de vendas (`app/(site)/`, server component): hero, como funciona, recursos, plano, FAQ. Marca/WhatsApp de vendas em `lib/marca.ts`, preço em `lib/planos.ts`. `robots.ts` e `sitemap.ts` (lojas ativas) |
 | `/cadastro` + `/api/cadastro` | visitante | cadastro self-service: empresa em teste grátis + dono, Turnstile (`TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`; sem chave só passa fora de produção), máx. 5/h por IP (`cadastro_tentativas`), já loga e vai para `/painel/comecar` |
 | `/painel/comecar` | dono | wizard de primeiros passos (marca, 3 itens, entrega, QR). Painel mostra checklist "Complete sua loja x/5" até completar |
-| `/[slug]` | cliente | cardápio: capa, informações, busca, último pedido (repetir), carrinho, checkout com pagamento/troco |
+| `/[slug]` | cliente | cardápio (em cache por loja): capa, informações, busca, último pedido (repetir), carrinho, checkout com pagamento/troco |
+| `POST /api/cardapio/revalidar` | equipe | descarta o cache do cardápio das lojas de quem chama (o client do navegador chama sozinho após mudanças) |
 | `/[slug]/pedido/[id]` | cliente | confirmação via RPC `ver_pedido_publico` (status atualiza a cada 20s) + botão WhatsApp |
 | `/login` | dono/caixa | login por e-mail/senha → `/painel`; "Esqueci minha senha" (`resetPasswordForEmail`) |
 | `/redefinir-senha` | dono/caixa | destino do link de redefinição: troca o `?code=` por sessão e grava a nova senha |
