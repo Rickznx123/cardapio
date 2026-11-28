@@ -66,6 +66,14 @@ test("revalidar sem sessão é recusado", async () => {
   assert.equal(await revalidar(false), 401);
 });
 
+test("webhook do banco com segredo errado é recusado", async () => {
+  const r = await fetch(`${URL_BASE}/api/cardapio/revalidar?secret=errado`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ table: "itens", record: { empresa_id: "00000000-0000-0000-0000-000000000000" } }),
+  });
+  assert.equal(r.status, 401);
+});
+
 test("sem aviso, o cache segue servindo; com o aviso do painel, o preço novo aparece", async () => {
   const novo = 900 + (Date.now() % 99) + 0.37;
   ok(await db.from("itens").update({ preco: novo }).eq("id", item.id));

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Bike, ChefHat, CircleCheck, CircleX, Clock, MessageCircle, PackageCheck, Receipt, Store } from "lucide-react";
 import { varsCor } from "@/lib/cor";
-import { createClient } from "@/lib/supabase/client";
+import { createPublicoClient as createClient } from "@/lib/supabase/publico";
 import { brl, FORMAS, type PedidoPublico, STATUS } from "@/lib/tipos";
 
 const supabase = createClient();

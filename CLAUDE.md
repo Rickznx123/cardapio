@@ -57,6 +57,11 @@ Interface 100% em português (pt-BR), valores em R$.
   `POST /api/cardapio/revalidar` (só membro, descarta as lojas dele) depois de escrever em itens/categorias/empresas/bairros/cupons/estoque
   ou RPCs de ordem/estoque; superadmin e cadastro também descartam. O cardápio confere horário e disponibilidade ao vivo ao abrir.
   Painel, garçom, pedido e APIs não usam esse cache. Teste: `npm run test:e2e` (contra um servidor, empresa de teste `teste-grande`).
+  Mudança feita fora deste servidor (painel da Vercel, SQL): `POST /api/cardapio/revalidar?secret=WHATSAPP_WEBHOOK_SECRET` aceita o
+  payload de um Supabase Database Webhook e marca a loja como velha (`"max"`, reconstrói em segundo plano); sem o webhook, vale o TTL de 60 s.
+- Páginas públicas do cliente (`/[slug]`, pedido) usam `lib/supabase/publico.ts` (só PostgREST, anon), não o supabase-js inteiro.
+  Checkout carrega sob demanda (`next/dynamic`).
+- Imagem Docker: `servidor.js` é a entrada; serve `/_next/static` da memória já comprimido no build (brotli 11/gzip 9) e passa o resto ao `server.js` do Next.
 - Status `saiu` (saiu para entrega) só em pedidos de entrega, entre `pronto` e `entregue`.
 - Pagar sem caixa aberto é barrado no banco (trigger `pedidos_caixa`), inclusive via `fechar_comanda`.
 

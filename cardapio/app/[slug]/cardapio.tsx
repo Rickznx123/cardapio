@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bike, Clock, Copy, CreditCard, Info, List, MapPin, MessageCircle, RotateCcw, Search, ShoppingBag, Star, Store, Timer, X,
@@ -11,11 +12,13 @@ import { varsCor } from "@/lib/cor";
 import { temHorarios, textoDia } from "@/lib/horarios";
 import { adicionarCom, type LinhaCarrinho } from "@/lib/linhas";
 import { lerStatusLoja, type StatusLoja } from "@/lib/status-loja";
-import { createClient } from "@/lib/supabase/client";
+import { createPublicoClient as createClient } from "@/lib/supabase/publico";
 import {
   type BairroPublico, brl, type CategoriaPublica, DIAS, type EmpresaPublica, FORMAS, type ItemPublico, textoTempo,
 } from "@/lib/tipos";
-import { Checkout } from "./checkout";
+// Carrinho/checkout só baixa quando o cliente põe o 1º item (o primeiro acesso leva só a lista).
+const carregarCheckout = () => import("./checkout").then((m) => m.Checkout);
+const Checkout = dynamic(carregarCheckout);
 import { ItemSheet } from "./item-sheet";
 
 export type CupomCardapio = { codigo: string; tipo: "percentual" | "valor" | "frete_gratis"; valor: number | string; pedido_minimo: number | string };
@@ -99,6 +102,8 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, cupo
   const qtdItem = (id: string) => linhas.reduce((s, l) => s + (l.item_id === id ? l.quantidade : 0), 0);
   const qtd = linhas.reduce((s, l) => s + l.quantidade, 0);
   const subtotal = linhas.reduce((s, l) => s + porId.get(l.item_id)!.preco * l.quantidade, 0);
+  const temItens = qtd > 0;
+  useEffect(() => { if (temItens) void carregarCheckout(); }, [temItens]); // pronto antes de abrir o carrinho
 
   const comItens = categorias.filter((c) => itens.some((i) => i.categoria_id === c.id));
   // Destaques: só disponíveis e de categorias visíveis (categorias ocultas não vêm na lista).

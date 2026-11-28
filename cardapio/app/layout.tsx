@@ -13,6 +13,7 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false, // só os códigos de cupom usam: não baixa em toda página
 });
 
 export const metadata: Metadata = {

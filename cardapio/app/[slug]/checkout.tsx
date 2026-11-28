@@ -10,7 +10,7 @@ import { gravar } from "@/lib/armazenado";
 import { mascaraTelefone } from "@/lib/telefone";
 import { type LinhaCarrinho, paraRpc } from "@/lib/linhas";
 import { lerStatusLoja, type StatusLoja } from "@/lib/status-loja";
-import { createClient } from "@/lib/supabase/client";
+import { createPublicoClient as createClient } from "@/lib/supabase/publico";
 import { type BairroPublico, brl, type EmpresaPublica, type FormaPagamento, type ItemPublico } from "@/lib/tipos";
 import type { UltimoPedido } from "./cardapio";
 
