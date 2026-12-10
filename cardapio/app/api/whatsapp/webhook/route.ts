@@ -67,8 +67,11 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   if (!(await primeiraVez(admin, `msg:${m.key.id}`))) return;
 
   // Contato com endereçamento @lid: usa o número real quando a Evolution manda; senão responde ao próprio JID.
-  const contato = jid.endsWith("@lid") ? (m.key.remoteJidAlt ?? m.key.senderPn ?? jid) : jid;
+  // senderPn de mensagem fromMe é o número da própria loja, não do cliente.
+  const contato = jid.endsWith("@lid") ? (m.key.remoteJidAlt ?? (m.key.fromMe ? undefined : m.key.senderPn) ?? jid) : jid;
   const telefone = contato.endsWith("@s.whatsapp.net") ? contato.split("@")[0] : contato;
+  // A resposta do atendente pode vir só com o @lid: a pausa pode estar gravada em qualquer das duas chaves.
+  const chaves = [...new Set([telefone, jid.endsWith("@lid") ? jid : telefone])];
   const empresaId = conexao.empresa_id;
   const agora = new Date();
   const mensagemRecebida = m.message?.conversation ?? m.message?.extendedTextMessage?.text ?? m.message?.imageMessage?.caption ?? "";
@@ -84,10 +87,12 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
     return;
   }
 
-  const [{ data: cfgRow }, { data: conversa }] = await Promise.all([
+  const [{ data: cfgRow }, { data: conversas }] = await Promise.all([
     admin.from("bot_config").select("*").eq("empresa_id", empresaId).maybeSingle(),
-    admin.from("bot_conversas").select("ultima_saudacao, pausado_ate").eq("empresa_id", empresaId).eq("telefone", telefone).maybeSingle(),
+    admin.from("bot_conversas").select("telefone, ultima_saudacao, pausado_ate").eq("empresa_id", empresaId).in("telefone", chaves),
   ]);
+  const conversa = conversas?.find((c) => c.telefone === telefone);
+  const pausadoAte = Math.max(0, ...(conversas ?? []).map((c) => (c.pausado_ate ? Date.parse(c.pausado_ate) : 0)));
   const cfg = cfgRow ?? { ia_ativa: false, pausa_humano_minutos: 30, intervalo_saudacao_horas: 12 };
   const salvarConversa = (campos: object) =>
     admin.from("bot_conversas").upsert({ empresa_id: empresaId, telefone, ...campos }, { onConflict: "empresa_id,telefone" });
@@ -118,7 +123,7 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
 
   const saudouEm = conversa?.ultima_saudacao ? Date.parse(conversa.ultima_saudacao) : 0;
   const situacao = {
-    pausado: !!conversa?.pausado_ate && Date.parse(conversa.pausado_ate) > agora.getTime(),
+    pausado: pausadoAte > agora.getTime(),
     aberto: statusLoja.aberto,
     saudouRecente: agora.getTime() - saudouEm < cfg.intervalo_saudacao_horas * 3_600_000,
     texto,
@@ -139,7 +144,17 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   if (decisao === "ia") resposta = await responderIA(admin, empresa, vars.horarios!, vars.link_cardapio!, texto);
   else if (resposta) resposta = preencher(resposta, vars);
 
-  if (resposta) await enviar(admin, conexao.instancia, telefone, resposta);
   const saudou = !!resposta && decisao !== null && decisao !== "ia" && decisao.saudacao;
+  // Duas mensagens chegando juntas: só quem reivindicar a saudação responde (senão saem duas ausências/boas-vindas).
+  if (saudou) {
+    await salvarConversa({ ultimo_contato: agora.toISOString() });
+    const limite = new Date(agora.getTime() - cfg.intervalo_saudacao_horas * 3_600_000).toISOString();
+    const { data: reivindicou, error } = await admin.from("bot_conversas").update({ ultima_saudacao: agora.toISOString() })
+      .eq("empresa_id", empresaId).eq("telefone", telefone)
+      .or(`ultima_saudacao.is.null,ultima_saudacao.lt.${limite}`).select("id");
+    if (error) throw new Error(`Não foi possível reivindicar a saudação: ${error.message}`);
+    if (!reivindicou?.length) return;
+  }
+  if (resposta) await enviar(admin, conexao.instancia, telefone, resposta);
   await salvarConversa({ ultimo_contato: agora.toISOString(), ...(saudou ? { ultima_saudacao: agora.toISOString() } : {}) });
 }
