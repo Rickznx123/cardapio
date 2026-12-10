@@ -122,10 +122,12 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   }
 
   const saudouEm = conversa?.ultima_saudacao ? Date.parse(conversa.ultima_saudacao) : 0;
+  // Loja fechada: a ausência sai no máximo uma vez a cada 12 h, mesmo com intervalo de saudação menor.
+  const janelaMs = (statusLoja.aberto ? cfg.intervalo_saudacao_horas : Math.max(cfg.intervalo_saudacao_horas, 12)) * 3_600_000;
   const situacao = {
     pausado: pausadoAte > agora.getTime(),
     aberto: statusLoja.aberto,
-    saudouRecente: agora.getTime() - saudouEm < cfg.intervalo_saudacao_horas * 3_600_000,
+    saudouRecente: agora.getTime() - saudouEm < janelaMs,
     texto,
     iaAtiva,
     audio,
@@ -148,7 +150,7 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   // Duas mensagens chegando juntas: só quem reivindicar a saudação responde (senão saem duas ausências/boas-vindas).
   if (saudou) {
     await salvarConversa({ ultimo_contato: agora.toISOString() });
-    const limite = new Date(agora.getTime() - cfg.intervalo_saudacao_horas * 3_600_000).toISOString();
+    const limite = new Date(agora.getTime() - janelaMs).toISOString();
     const { data: reivindicou, error } = await admin.from("bot_conversas").update({ ultima_saudacao: agora.toISOString() })
       .eq("empresa_id", empresaId).eq("telefone", telefone)
       .or(`ultima_saudacao.is.null,ultima_saudacao.lt.${limite}`).select("id");
