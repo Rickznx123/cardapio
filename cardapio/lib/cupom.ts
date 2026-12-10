@@ -42,15 +42,16 @@ function documento(corpo: string, cfg: ConfigImpressao) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @page { size: ${largura}mm auto; margin: 0 }
 * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; font-weight: 900; color: #000; -webkit-text-stroke: 0.4px #000 }
-body { width: ${largura === 58 ? 48 : 72}mm; margin: 0 auto; padding: 3mm 0 8mm; font-size: 15px; line-height: 1.3 }
-h1 { font-size: 18px; text-align: center; margin: 0 0 2px }
+/* Margem de folga: muita térmica de 80 mm imprime só ~64-68 mm e cortava a coluna de valores. */
+body { width: ${largura === 58 ? 46 : 64}mm; margin: 0 auto; padding: 3mm 0 8mm; font-size: 13px; line-height: 1.25 }
+h1 { font-size: 16px; text-align: center; margin: 0 0 2px }
 p { margin: 0 }
-.c { text-align: center } .g { font-size: 26px } .t { font-size: 18px } .i { font-size: 16px } .total { font-size: 22px }
+.c { text-align: center } .g { font-size: 22px } .t { font-size: 16px } .i { font-size: 14px } .total { font-size: 19px }
 hr { border: 0; border-top: 3px solid #000; margin: 6px 0 }
 .l { display: flex; justify-content: space-between; gap: 8px }
 .l > span:first-child { min-width: 0; overflow-wrap: anywhere }
 .l > span:last-child { white-space: nowrap; flex-shrink: 0 }
-.obs { font-size: 16px; border: 3px solid #000; padding: 3px 5px; margin: 3px 0 5px 8px }
+.obs { font-size: 14px; border: 3px solid #000; padding: 3px 5px; margin: 3px 0 5px 8px }
 </style></head><body>${corpo}</body></html>`;
 }
 
