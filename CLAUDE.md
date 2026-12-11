@@ -155,3 +155,4 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
 - `021_fechar_comanda_finaliza.sql`: `fechar_comanda` também passa os pedidos da mesa para `entregue`; limpa os já presos em mesas fechadas.
 - `022_imprimir_opcional.sql`: `criar_pedido_mesa` ganha `p_imprimir` (default true); `false` grava `impresso_em` e o painel não imprime.
   O app do garçom pergunta "Imprimir este pedido?" ao enviar.
+- `023_avisos_pronto_entregue.sql`: tipos `pedido_pronto_entrega` e `pedido_entregue` em `bot_mensagens` (texto padrão para lojas já conectadas).

@@ -1083,8 +1083,8 @@ create table whatsapp_conexoes (
 create table bot_mensagens (
   empresa_id  uuid not null references empresas(id) on delete cascade,
   tipo        text not null check (tipo in ('boas_vindas', 'fazer_pedido', 'ausencia', 'horarios', 'promocoes', 'informacoes',
-                                            'pedido_recebido', 'pedido_preparo', 'pedido_saiu', 'pedido_pronto_retirada',
-                                            'pedido_cancelado')),
+                                            'pedido_recebido', 'pedido_preparo', 'pedido_saiu', 'pedido_pronto_retirada', 'pedido_pronto_entrega',
+                                            'pedido_entregue', 'pedido_cancelado')),
   texto       text not null,
   ativo       boolean not null default true,
   primary key (empresa_id, tipo)

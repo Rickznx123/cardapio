@@ -25,6 +25,8 @@ export const TIPOS = {
   pedido_preparo: { nome: "Pedido em preparo", padrao: "Seu pedido *#{numero_pedido}* já está sendo preparado! 👨‍🍳" },
   pedido_saiu: { nome: "Saiu para entrega", padrao: "Seu pedido *#{numero_pedido}* saiu para entrega! 🛵 Logo chega aí." },
   pedido_pronto_retirada: { nome: "Pronto para retirada", padrao: "Seu pedido *#{numero_pedido}* está pronto para retirada! 🛍️" },
+  pedido_pronto_entrega: { nome: "Pronto (entrega)", padrao: "Seu pedido *#{numero_pedido}* está pronto e já vai sair para entrega! 🍔" },
+  pedido_entregue: { nome: "Pedido entregue", padrao: "Seu pedido *#{numero_pedido}* foi entregue. Obrigado pela preferência! 😋" },
   pedido_cancelado: {
     nome: "Pedido cancelado",
     padrao: "Seu pedido *#{numero_pedido}* foi cancelado. Se tiver alguma dúvida, é só responder esta mensagem.",

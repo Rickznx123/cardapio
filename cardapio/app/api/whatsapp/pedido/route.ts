@@ -21,7 +21,8 @@ function avisoDe({ type, record: p, old_record: antes }: Payload): TipoMensagem 
   if (type !== "UPDATE" || antes?.status === p.status) return null;
   if (p.status === "preparo") return "pedido_preparo";
   if (p.status === "saiu") return "pedido_saiu";
-  if (p.status === "pronto" && p.tipo === "retirada") return "pedido_pronto_retirada";
+  if (p.status === "pronto") return p.tipo === "retirada" ? "pedido_pronto_retirada" : "pedido_pronto_entrega";
+  if (p.status === "entregue") return "pedido_entregue";
   if (p.status === "cancelado") return "pedido_cancelado";
   return null;
 }
