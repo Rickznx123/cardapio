@@ -7,7 +7,7 @@ import { mascaraTelefone } from "@/lib/telefone";
 import { brl } from "@/lib/tipos";
 import { preencher, TIPOS, type TipoMensagem, VARIAVEIS, type Variaveis, variaveisEmpresa } from "@/lib/whatsapp/mensagens";
 import type { Empresa } from "./configuracoes";
-import { botao, botaoSec, Campo, card, input, inputNum, ok, rotulo, supabase } from "./ui";
+import { botao, botaoSec, card, input, ok, rotulo, supabase } from "./ui";
 
 type Conexao = {
   status: "desconectado" | "aguardando_qr" | "conectado" | null; numero?: string | null; qr?: string | null;
@@ -15,7 +15,7 @@ type Conexao = {
   ia_disponivel?: boolean; // OPENAI_API_KEY configurada no server
 };
 type Mensagem = { tipo: TipoMensagem; texto: string; ativo: boolean };
-type Config = { ia_ativa: boolean; pausa_humano_minutos: number; intervalo_saudacao_horas: number };
+type Config = { ia_ativa: boolean };
 
 const EMOJIS = ["👋", "😀", "😋", "🙏", "❤️", "✅", "🔥", "🕒", "🛵", "🛍️", "🍔", "🍕", "🥤", "👨‍🍳", "📍", "💳"];
 
@@ -58,7 +58,7 @@ export function WhatsApp({ empresa }: { empresa: Empresa }) {
     if (!temConexao) return;
     supabase.from("bot_mensagens").select("tipo, texto, ativo").eq("empresa_id", empresa.id)
       .then(({ data, error }) => (error ? toast.erro(error.message) : setMensagens(data as Mensagem[])));
-    supabase.from("bot_config").select("ia_ativa, pausa_humano_minutos, intervalo_saudacao_horas").eq("empresa_id", empresa.id).maybeSingle()
+    supabase.from("bot_config").select("ia_ativa").eq("empresa_id", empresa.id).maybeSingle()
       .then(({ data, error }) => (error ? toast.erro(error.message) : setConfig(data)));
   }, [temConexao, empresa.id]);
 
@@ -165,21 +165,6 @@ export function WhatsApp({ empresa }: { empresa: Empresa }) {
             ) : (
               <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-1 text-xs font-bold text-violet-700 dark:bg-violet-950 dark:text-violet-300">Em breve</span>
             )}
-          </section>
-
-          <section className={`${card} grid gap-4 sm:grid-cols-2`}>
-            <label className="block">
-              <span className={rotulo}>Pausa quando um atendente responde (min)</span>
-              <Campo type="number" min={0} max={1440} valor={config.pausa_humano_minutos} className={inputNum}
-                salvar={(v) => salvarConfig({ pausa_humano_minutos: Math.max(0, Math.round(Number(v))) })} />
-              <span className="mt-1 block text-xs text-neutral-500">Se você responder pelo celular, o bot fica quieto com esse cliente por esse tempo.</span>
-            </label>
-            <label className="block">
-              <span className={rotulo}>Repetir boas-vindas depois de (horas)</span>
-              <Campo type="number" min={0} max={720} valor={config.intervalo_saudacao_horas} className={inputNum}
-                salvar={(v) => salvarConfig({ intervalo_saudacao_horas: Math.max(0, Math.round(Number(v))) })} />
-              <span className="mt-1 block text-xs text-neutral-500">Tempo sem conversa para o cliente receber a saudação de novo.</span>
-            </label>
           </section>
 
           {mensagens.length > 0 && (

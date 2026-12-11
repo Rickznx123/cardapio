@@ -18,7 +18,7 @@ export type ConfigRecuperador = {
 
 export const CONFIG_RECUPERADOR_PADRAO = {
   ativo: false,
-  dias_sem_comprar: 10,
+  dias_sem_comprar: 7,
   tipo_oferta: "percentual" as Oferta,
   valor_oferta: 15,
   pedido_minimo: 0,

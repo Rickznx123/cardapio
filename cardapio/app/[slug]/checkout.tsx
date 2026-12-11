@@ -213,15 +213,16 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
                   ))}
                 </div>
               )}
-              <label className="block">
-                <span className="mb-1 block text-sm font-medium">Seu nome</span>
-                <input required value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" className={input} />
-              </label>
+              {/* Telefone primeiro: cliente que já pediu tem nome, bairro e endereço preenchidos sozinhos. */}
               <label className="block">
                 <span className="mb-1 block text-sm font-medium">Telefone / WhatsApp</span>
                 <input required type="tel" inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000"
                   value={telefone} onChange={(e) => mudarTelefone(e.target.value)}
                   pattern=".{14,}" title="Informe o telefone com DDD" className={input} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Seu nome</span>
+                <input required value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" className={input} />
               </label>
               {tipo === "entrega" ? (
                 <>
