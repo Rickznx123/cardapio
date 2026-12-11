@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bike, ChevronLeft, Store } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { CampoTroco, EscolhaPagamento, trocoInvalido, trocoNumero } from "@/components/pagamento";
@@ -14,11 +14,14 @@ import { type BairroPublico, brl, type FormaPagamento } from "@/lib/tipos";
 const supabase = createClient();
 const campo = "h-11 w-full rounded-lg border border-neutral-300 bg-transparent px-3 text-base dark:border-neutral-700 dark:bg-neutral-900";
 
-// Pedido lançado pela equipe (telefone, balcão). Preço e taxa calculados no banco (criar_pedido_balcao).
+type Etapa = "cliente" | "itens" | "pagamento";
+const TITULOS: Record<Etapa, string> = { cliente: "Novo pedido · cliente", itens: "Novo pedido · itens", pagamento: "Novo pedido · pagamento" };
+
+// Pedido lançado pela equipe (telefone, balcão): cliente → itens → pagamento. Preço e taxa calculados no banco (criar_pedido_balcao).
 export function NovoPedido({ empresaId, formas, fechar }: { empresaId: string; formas: FormaPagamento[]; fechar: () => void }) {
   const cardapio = useCardapio(empresaId);
   const [bairros, setBairros] = useState<BairroPublico[]>([]);
-  const [etapa, setEtapa] = useState<"itens" | "dados">("itens");
+  const [etapa, setEtapa] = useState<Etapa>("cliente");
   const [linhas, setLinhas] = useState<LinhaCarrinho[]>([]);
   const [tipo, setTipo] = useState<"retirada" | "entrega">("retirada");
   const [nome, setNome] = useState("");
@@ -29,17 +32,52 @@ export function NovoPedido({ empresaId, formas, fechar }: { empresaId: string; f
   const [forma, setForma] = useState<FormaPagamento | null>(null);
   const [troco, setTroco] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // O que veio do cadastro do cliente: se o telefone mudar, limpa só o que foi preenchido sozinho.
+  const preenchido = useRef<{ telefone: string; nome: string; endereco: string; bairroId: string } | null>(null);
+  const telefoneDigitos = telefone.replace(/\D/g, "");
 
   useEffect(() => {
     supabase.from("bairros").select("id, nome, taxa, pedido_minimo").eq("empresa_id", empresaId).eq("ativo", true).order("nome")
       .then(({ data }) => setBairros((data ?? []) as BairroPublico[]));
   }, [empresaId]);
 
+  // Cliente que já pediu (cardápio ou lançado aqui): puxa nome, bairro e endereço.
+  useEffect(() => {
+    if (telefoneDigitos.length < 10) return;
+    let ativo = true;
+    const timer = setTimeout(() => {
+      supabase.rpc("cliente_por_telefone", { p_empresa_id: empresaId, p_telefone: telefoneDigitos }).then(({ data }) => {
+        const salvo = data as { nome?: string | null; endereco?: string | null; bairro_id?: string | null } | null;
+        if (!ativo || !salvo) return;
+        const p = { telefone: telefoneDigitos, nome: salvo.nome ?? "", endereco: salvo.endereco ?? "", bairroId: salvo.bairro_id ?? "" };
+        setNome((atual) => atual || p.nome);
+        setEndereco((atual) => atual || p.endereco);
+        setBairroId((atual) => atual || p.bairroId);
+        if (p.endereco && p.bairroId) setTipo("entrega"); // já recebeu em casa: o mais provável é entrega de novo
+        preenchido.current = p;
+      });
+    }, 350);
+    return () => { ativo = false; clearTimeout(timer); };
+  }, [empresaId, telefoneDigitos]);
+
+  function mudarTelefone(valor: string) {
+    const formatado = mascaraTelefone(valor);
+    const p = preenchido.current;
+    if (p && p.telefone !== formatado.replace(/\D/g, "")) {
+      if (nome === p.nome) setNome("");
+      if (endereco === p.endereco) setEndereco("");
+      if (bairroId === p.bairroId) setBairroId("");
+      preenchido.current = null;
+    }
+    setTelefone(formatado);
+  }
+
   const preco = (id: string) => cardapio?.itens.find((i) => i.id === id)?.preco ?? 0;
   const qtd = linhas.reduce((s, l) => s + l.quantidade, 0);
   const subtotal = linhas.reduce((s, l) => s + preco(l.item_id) * l.quantidade, 0);
   const bairro = tipo === "entrega" ? bairros.find((b) => b.id === bairroId) : undefined;
-  const total = subtotal + (bairro?.taxa ?? 0);
+  const taxa = bairro?.taxa ?? 0;
+  const total = subtotal + taxa;
 
   async function criar() {
     setEnviando(true);
@@ -61,34 +99,38 @@ export function NovoPedido({ empresaId, formas, fechar }: { empresaId: string; f
     fechar(); // o Realtime traz o pedido para a lista (e imprime, se a impressão automática estiver ligada)
   }
 
-  const rodape = etapa === "itens" ? (
-    <button disabled={!qtd} onClick={() => setEtapa("dados")}
-      className="flex h-12 w-full items-center justify-between rounded-lg bg-rose-600 px-4 font-semibold text-white disabled:opacity-50">
-      <span>Continuar · {qtd} {qtd === 1 ? "item" : "itens"}</span><span>{brl(subtotal)}</span>
+  const voltar = (para: Etapa, rotulo: string) => (
+    <button type="button" onClick={() => setEtapa(para)} aria-label={rotulo}
+      className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-neutral-300 dark:border-neutral-700">
+      <ChevronLeft className="size-5" />
     </button>
+  );
+  const principal = "flex h-12 flex-1 items-center justify-between rounded-lg bg-rose-600 px-4 font-semibold text-white disabled:opacity-50";
+
+  const rodape = etapa === "cliente" ? (
+    <button type="submit" form="novo-pedido-cliente" className={`${principal} w-full`}>
+      <span>Escolher itens</span>{taxa > 0 && <span>Taxa {brl(taxa)}</span>}
+    </button>
+  ) : etapa === "itens" ? (
+    <div className="flex gap-2">
+      {voltar("cliente", "Voltar aos dados do cliente")}
+      <button disabled={!qtd} onClick={() => setEtapa("pagamento")} className={principal}>
+        <span>Continuar · {qtd} {qtd === 1 ? "item" : "itens"}</span><span>{brl(total)}</span>
+      </button>
+    </div>
   ) : (
     <div className="flex gap-2">
-      <button onClick={() => setEtapa("itens")} aria-label="Voltar aos itens"
-        className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-neutral-300 dark:border-neutral-700">
-        <ChevronLeft className="size-5" />
-      </button>
-      <button type="submit" form="novo-pedido" disabled={enviando || (forma === "dinheiro" && trocoInvalido(troco, total))}
-        className="flex h-12 flex-1 items-center justify-between rounded-lg bg-rose-600 px-4 font-semibold text-white disabled:opacity-50">
+      {voltar("itens", "Voltar aos itens")}
+      <button type="submit" form="novo-pedido" disabled={enviando || (forma === "dinheiro" && trocoInvalido(troco, total))} className={principal}>
         <span>{enviando ? "Criando…" : "Criar pedido"}</span><span>{brl(total)}</span>
       </button>
     </div>
   );
 
   return (
-    <Modal titulo={etapa === "itens" ? "Novo pedido · itens" : "Novo pedido · dados"} fechar={fechar} rodape={rodape} tamanho="sm:max-w-2xl">
-      {etapa === "itens" ? (
-        cardapio ? (
-          <SeletorItens categorias={cardapio.categorias} itens={cardapio.itens} linhas={linhas} setLinhas={setLinhas} />
-        ) : (
-          <p className="p-6 text-center text-neutral-500">Carregando cardápio…</p>
-        )
-      ) : (
-        <form id="novo-pedido" className="space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); criar(); }}>
+    <Modal titulo={TITULOS[etapa]} fechar={fechar} rodape={rodape} tamanho="sm:max-w-2xl">
+      {etapa === "cliente" && (
+        <form id="novo-pedido-cliente" className="space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); setEtapa("itens"); }}>
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo do pedido">
             {([["retirada", "Retirada", Store], ["entrega", "Entrega", Bike]] as const).map(([v, rotulo, Icone]) => (
               <button key={v} type="button" role="radio" aria-checked={tipo === v} onClick={() => setTipo(v)}
@@ -99,12 +141,12 @@ export function NovoPedido({ empresaId, formas, fechar }: { empresaId: string; f
             ))}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block"><span className="mb-1 block text-sm font-medium">Telefone{tipo === "retirada" && " (opcional)"}</span>
+              <input value={telefone} onChange={(e) => mudarTelefone(e.target.value)} type="tel" inputMode="tel" autoFocus
+                required={tipo === "entrega"} placeholder="(00) 00000-0000" className={campo} />
+            </label>
             <label className="block"><span className="mb-1 block text-sm font-medium">Cliente{tipo === "retirada" && " (opcional)"}</span>
               <input value={nome} onChange={(e) => setNome(e.target.value)} required={tipo === "entrega"} className={campo} />
-            </label>
-            <label className="block"><span className="mb-1 block text-sm font-medium">Telefone{tipo === "retirada" && " (opcional)"}</span>
-              <input value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} type="tel" inputMode="tel"
-                required={tipo === "entrega"} placeholder="(00) 00000-0000" className={campo} />
             </label>
           </div>
           {tipo === "entrega" && (
@@ -120,6 +162,25 @@ export function NovoPedido({ empresaId, formas, fechar }: { empresaId: string; f
               </label>
             </div>
           )}
+          {bairro && (
+            <p className="rounded-lg bg-neutral-100 p-3 text-sm dark:bg-neutral-800">
+              Taxa de entrega: <b>{brl(bairro.taxa)}</b>{bairro.pedido_minimo > 0 && <> · pedido mínimo {brl(bairro.pedido_minimo)}</>}
+            </p>
+          )}
+        </form>
+      )}
+      {etapa === "itens" && (cardapio ? (
+        <SeletorItens categorias={cardapio.categorias} itens={cardapio.itens} linhas={linhas} setLinhas={setLinhas} />
+      ) : (
+        <p className="p-6 text-center text-neutral-500">Carregando cardápio…</p>
+      ))}
+      {etapa === "pagamento" && (
+        <form id="novo-pedido" className="space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); criar(); }}>
+          <div className="space-y-1 rounded-lg bg-neutral-100 p-3 text-sm dark:bg-neutral-800">
+            <p className="font-semibold">{nome || "Cliente"}{telefone && ` · ${telefone}`}</p>
+            <p>{tipo === "entrega" ? `${endereco} — ${bairro?.nome ?? ""}` : "Retirada no balcão"}</p>
+            <p>Itens {brl(subtotal)}{taxa > 0 && ` + entrega ${brl(taxa)}`} = <b>{brl(total)}</b></p>
+          </div>
           {bairro && subtotal < bairro.pedido_minimo && (
             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Pedido mínimo para {bairro.nome}: {brl(bairro.pedido_minimo)}.</p>
           )}
