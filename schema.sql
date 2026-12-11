@@ -59,7 +59,8 @@ create table empresas (
   config_impressao jsonb not null
                    default '{"largura": 80, "vias": 1, "via_cozinha_sem_precos": false, "cabecalho": "", "rodape": ""}',
   ativo            boolean not null default true,   -- assinatura ativa
-  ultimo_pedido    integer not null default 0,      -- contador p/ nº do pedido
+  ultimo_pedido    integer not null default 0,      -- contador p/ nº do pedido (volta a 1 a cada dia de trabalho)
+  ultimo_pedido_dia date,                           -- dia de trabalho do ultimo_pedido (trigger empresas_numero_diario)
   created_at       timestamptz not null default now()
 );
 
@@ -205,11 +206,30 @@ create table pedidos (
   aceito_em         timestamptz,
   origem            origem_pedido not null default 'web',
   caixa_id          uuid references caixas(id),       -- caixa em que foi recebido (trigger pedidos_caixa)
-  created_at        timestamptz not null default now(),
-  unique (empresa_id, numero)
+  created_at        timestamptz not null default now()
 );
+create index pedidos_empresa_numero on pedidos (empresa_id, numero); -- nº só é único dentro do dia de trabalho
 create index pedidos_empresa_status on pedidos (empresa_id, status, created_at desc);
 create index pedidos_caixa on pedidos (caixa_id);
+
+-- Nº do pedido volta a 1 a cada dia de trabalho (vira às virada_dia, fuso America/Cuiaba).
+-- As RPCs fazem "ultimo_pedido = ultimo_pedido + 1 ... returning": o trigger troca o +1 por 1 quando o dia virou.
+create or replace function public.empresas_numero_diario()
+returns trigger
+language plpgsql
+as $$
+declare
+  v_dia date := ((now() at time zone 'America/Cuiaba') - old.virada_dia)::date;
+begin
+  if new.ultimo_pedido = old.ultimo_pedido + 1 then
+    if old.ultimo_pedido_dia is distinct from v_dia then new.ultimo_pedido := 1; end if;
+    new.ultimo_pedido_dia := v_dia;
+  end if;
+  return new;
+end $$;
+
+create trigger empresas_numero_diario before update of ultimo_pedido on empresas
+  for each row execute function empresas_numero_diario();
 create index pedidos_empresa_data on pedidos (empresa_id, created_at desc);
 
 create table pedido_itens (

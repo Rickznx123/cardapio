@@ -142,3 +142,4 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
 - `023_avisos_pronto_entregue.sql`: tipos `pedido_pronto_entrega` e `pedido_entregue` em `bot_mensagens` (texto padrão para lojas já conectadas).
 - `024_saudacao_3h.sql`: `bot_config.intervalo_saudacao_horas` passa a 3 (default e lojas atuais). Os tempos do bot não aparecem mais no painel, só pelo banco.
 - `025_recuperador_7_dias.sql`: `recuperador_config.dias_sem_comprar` passa a 7. No painel o recuperador só liga/desliga, oferta e mensagem; prazos, limite e janela só pelo banco.
+- `026_numero_por_dia.sql`: nº do pedido volta a 1 a cada dia de trabalho (`empresas.ultimo_pedido_dia` + trigger `empresas_numero_diario`); sai a unique `(empresa_id, numero)`.
