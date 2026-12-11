@@ -139,3 +139,4 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   `pagamentos`, `emails_enviados`, `registrar_pagamento_mp`; `empresa_liberada` com cortesia e carência; `superadmin_empresas` devolve assinatura.
   Agendar `POST /api/assinatura/rotina?secret=CRON_SECRET` às `0 13 * * *` (SQL no fim da migration).
 - `020_assinatura_estorno.sql`: status `estornado` em `pagamentos`; `registrar_pagamento_mp` devolve os dias no estorno.
+- `023_avisos_pronto_entregue.sql`: tipos `pedido_pronto_entrega` e `pedido_entregue` em `bot_mensagens` (texto padrão para lojas já conectadas).

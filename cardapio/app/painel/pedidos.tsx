@@ -24,10 +24,8 @@ const supabase = createClient();
 
 export type Equipe = { empresa_id: string; nome: string; formas: FormaPagamento[]; config: ConfigImpressao | null; virada: string };
 type Aba = "retirada" | "entrega" | "mesa";
-type Filtro = "tudo" | "novo" | "preparo" | "pronto";
 
 const ABAS: [Aba, string][] = [["retirada", "Balcão"], ["entrega", "Delivery"], ["mesa", "Mesas"]];
-const FILTROS: [Filtro, string][] = [["tudo", "Tudo"], ["novo", "Novo"], ["preparo", "Em preparo"], ["pronto", "Pronto"]];
 const ATIVOS: StatusPedido[] = ["novo", "aguardando_aceite", "preparo", "pronto", "saiu"];
 const ROTULO_STATUS: Record<StatusPedido, string> = {
   novo: "Novo", aguardando_aceite: "Aguardando aceite", preparo: "Em preparo", pronto: "Pronto",
@@ -76,7 +74,6 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
   const [carregado, setCarregado] = useState(false);
   const [online, setOnline] = useState(false);
   const [aba, setAba] = useState<Aba>("retirada");
-  const [filtro, setFiltro] = useState<Filtro>("tudo");
   const [busca, setBusca] = useState("");
   const [versaoMesas, setVersaoMesas] = useState(0);
   // Preferência por aparelho (ligada por padrão); "desbloqueado" = o navegador já deixa tocar (exige um gesto do usuário).
@@ -374,7 +371,6 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
   const lista = pedidos
     .filter((p) => p.status !== "aguardando_aceite")
     .filter((p) => p.tipo === aba)
-    .filter((p) => filtro === "tudo" || p.status === filtro)
     .filter((p) => !termo || String(p.numero) === termo || normalizar(p.cliente_nome ?? "").includes(termo))
     // Fila: ativos do mais antigo pro mais novo; entregues no fim, mais recentes primeiro.
     .sort((a, b) => {
@@ -449,15 +445,6 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
                 a === aba ? "bg-white shadow-sm dark:bg-neutral-950" : "text-neutral-600 dark:text-neutral-400"}`}>
               {rotulo}
               <span className={`rounded-full px-2 text-xs ${ativosPor(a) ? "bg-rose-600 text-white" : "bg-neutral-300 dark:bg-neutral-700"}`}>{ativosPor(a)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          {FILTROS.map(([f, rotulo]) => (
-            <button key={f} onClick={() => setFiltro(f)} aria-pressed={f === filtro}
-              className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium ${
-                f === filtro ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "border border-neutral-300 dark:border-neutral-700"}`}>
-              {rotulo}
             </button>
           ))}
         </div>
