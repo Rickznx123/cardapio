@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { diaOperacional } from "@/lib/horarios";
 import { lerStatusLoja } from "@/lib/status-loja";
 import { createAdminClient } from "@/lib/supabase/server";
 import { numeroWhats } from "@/lib/telefone";
@@ -121,12 +122,12 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   }
 
   const saudouEm = conversa?.ultima_saudacao ? Date.parse(conversa.ultima_saudacao) : 0;
-  // Loja fechada: a ausência sai no máximo uma vez a cada 12 h, mesmo com intervalo de saudação menor.
-  const janelaMs = (statusLoja.aberto ? cfg.intervalo_saudacao_horas : Math.max(cfg.intervalo_saudacao_horas, 12)) * 3_600_000;
+  const janelaMs = cfg.intervalo_saudacao_horas * 3_600_000;
   const situacao = {
     pausado: pausadoAte > agora.getTime(),
     aberto: statusLoja.aberto,
-    saudouRecente: agora.getTime() - saudouEm < janelaMs,
+    // Fechada: a ausência tem controle próprio (abaixo) e não conta como saudação, senão some a boas-vindas quando abre.
+    saudouRecente: statusLoja.aberto && agora.getTime() - saudouEm < janelaMs,
     texto,
     iaAtiva,
     audio,
@@ -145,14 +146,20 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   if (decisao === "ia") resposta = await responderIA(admin, empresa, vars.horarios!, vars.link_cardapio!, texto);
   else if (resposta) resposta = preencher(resposta, vars);
 
-  const saudou = !!resposta && decisao !== null && decisao !== "ia" && decisao.saudacao;
-  // Duas mensagens chegando juntas: só quem reivindicar a saudação responde (senão saem duas ausências/boas-vindas).
+  const ausencia = !!resposta && decisao !== null && decisao !== "ia" && decisao.tipo === "ausencia";
+  const saudou = !!resposta && decisao !== null && decisao !== "ia" && decisao.saudacao && !ausencia;
+  // Ausência: uma vez por contato por dia operacional (o insert é atômico, então duas mensagens juntas não duplicam).
+  if (ausencia && !(await primeiraVez(admin, `ausencia:${empresaId}:${telefone}:${diaOperacional(agora, empresa.virada_dia ?? "05:00")}`))) {
+    await salvarConversa({ ultimo_contato: agora.toISOString() });
+    return;
+  }
+  // Duas mensagens chegando juntas: só quem reivindicar a saudação responde (senão saem duas boas-vindas).
   if (saudou) {
     await salvarConversa({ ultimo_contato: agora.toISOString() });
     const limite = new Date(agora.getTime() - janelaMs).toISOString();
     const { data: reivindicou, error } = await admin.from("bot_conversas").update({ ultima_saudacao: agora.toISOString() })
       .eq("empresa_id", empresaId).eq("telefone", telefone)
-      .or(`ultima_saudacao.is.null,ultima_saudacao.lt.${limite}`).select("id");
+      .or(`ultima_saudacao.is.null,ultima_saudacao.lt."${limite}"`).select("id");
     if (error) throw new Error(`Não foi possível reivindicar a saudação: ${error.message}`);
     if (!reivindicou?.length) return;
   }
