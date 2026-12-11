@@ -74,6 +74,7 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
   const [carregado, setCarregado] = useState(false);
   const [online, setOnline] = useState(false);
   const [aba, setAba] = useState<Aba>("retirada");
+  const [soAbertos, setSoAbertos] = useState(false);
   const [busca, setBusca] = useState("");
   const [versaoMesas, setVersaoMesas] = useState(0);
   // Preferência por aparelho (ligada por padrão); "desbloqueado" = o navegador já deixa tocar (exige um gesto do usuário).
@@ -371,6 +372,8 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
   const lista = pedidos
     .filter((p) => p.status !== "aguardando_aceite")
     .filter((p) => p.tipo === aba)
+    // "Em aberto" junta todos os status ativos: mudar de novo → preparo → pronto não tira o pedido da lista.
+    .filter((p) => !soAbertos || ATIVOS.includes(p.status))
     .filter((p) => !termo || String(p.numero) === termo || normalizar(p.cliente_nome ?? "").includes(termo))
     // Fila: ativos do mais antigo pro mais novo; entregues no fim, mais recentes primeiro.
     .sort((a, b) => {
@@ -445,6 +448,15 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
                 a === aba ? "bg-white shadow-sm dark:bg-neutral-950" : "text-neutral-600 dark:text-neutral-400"}`}>
               {rotulo}
               <span className={`rounded-full px-2 text-xs ${ativosPor(a) ? "bg-rose-600 text-white" : "bg-neutral-300 dark:bg-neutral-700"}`}>{ativosPor(a)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          {([[false, "Tudo"], [true, "Em aberto"]] as const).map(([v, rotulo]) => (
+            <button key={rotulo} onClick={() => setSoAbertos(v)} aria-pressed={v === soAbertos}
+              className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium ${
+                v === soAbertos ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "border border-neutral-300 dark:border-neutral-700"}`}>
+              {rotulo}
             </button>
           ))}
         </div>
