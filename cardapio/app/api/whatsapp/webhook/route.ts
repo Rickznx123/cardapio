@@ -102,7 +102,7 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
     // O eco do que o próprio bot enviou pode chegar antes de o envio gravar o id: espera um pouco e confere.
     await new Promise((r) => setTimeout(r, 3000));
     if (await foiDoBot(admin, m.key.id)) return;
-    await salvarConversa({ pausado_ate: new Date(agora.getTime() + cfg.pausa_humano_minutos * 60_000).toISOString() });
+    await salvarConversa({ pausado_ate: new Date(agora.getTime() + Math.max(cfg.pausa_humano_minutos, 10) * 60_000).toISOString() });
     return;
   }
 
@@ -122,7 +122,8 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   }
 
   const saudouEm = conversa?.ultima_saudacao ? Date.parse(conversa.ultima_saudacao) : 0;
-  const janelaMs = cfg.intervalo_saudacao_horas * 3_600_000;
+  // Piso de 1 h: intervalo 0 no banco fazia o bot mandar a boas-vindas a cada mensagem.
+  const janelaMs = Math.max(cfg.intervalo_saudacao_horas, 1) * 3_600_000;
   const situacao = {
     pausado: pausadoAte > agora.getTime(),
     aberto: statusLoja.aberto,
