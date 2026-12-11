@@ -75,7 +75,7 @@ function pagamento(p: PedidoBalcao) {
   const troco = p.troco_para != null
     ? linha("Troco para", brl(p.troco_para)) + linha("Levar de troco", brl(p.troco_para - p.total))
     : "";
-  return `<hr>${linha("Pagamento", esc(forma))}${troco}<p class="c g">${p.pago ? "PAGO" : "NÃO PAGO"}</p>`;
+  return `<hr>${linha("Pagamento", esc(forma))}${troco}${p.pago ? `<p class="c g">PAGO</p>` : ""}`; // não pago: só a forma (sem o aviso grande)
 }
 
 export function cupomPedido(empresa: string, p: PedidoBalcao, config?: Partial<ConfigImpressao> | null, semPrecos = false) {
