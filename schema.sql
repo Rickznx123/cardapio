@@ -1087,7 +1087,7 @@ create table bot_config (
   empresa_id                uuid primary key references empresas(id) on delete cascade,
   ia_ativa                  boolean not null default false,
   pausa_humano_minutos      integer not null default 30 check (pausa_humano_minutos between 0 and 1440),
-  intervalo_saudacao_horas  integer not null default 12 check (intervalo_saudacao_horas between 0 and 720)
+  intervalo_saudacao_horas  integer not null default 3 check (intervalo_saudacao_horas between 0 and 720)
 );
 
 -- Estado por contato: saudação e pausa quando um atendente responde pelo celular.
@@ -1665,7 +1665,7 @@ $$;
 create table recuperador_config (
   empresa_id        uuid primary key references empresas(id) on delete cascade,
   ativo             boolean not null default false,
-  dias_sem_comprar  integer not null default 10 check (dias_sem_comprar between 1 and 365),
+  dias_sem_comprar  integer not null default 7 check (dias_sem_comprar between 1 and 365),
   tipo_oferta       text not null default 'percentual' check (tipo_oferta in ('percentual', 'valor', 'frete_gratis')),
   valor_oferta      numeric(10,2) not null default 15 check (valor_oferta >= 0),
   pedido_minimo     numeric(10,2) not null default 0 check (pedido_minimo >= 0),

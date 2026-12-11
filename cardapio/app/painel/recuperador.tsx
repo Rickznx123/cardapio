@@ -62,7 +62,7 @@ export function Recuperador({ empresaId, empresaNome }: { empresaId: string; emp
     cupom: "VOLTA1A2B3", validade: new Date(agora + config.validade_dias * 86_400_000).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" }),
     link_cardapio: "https://exemplo.com/cardapio",
   });
-  const campoNum = (chave: "dias_sem_comprar" | "valor_oferta" | "pedido_minimo" | "validade_dias" | "intervalo_dias" | "limite_dia", titulo: string, min: number, max: number, step = "1") => (
+  const campoNum = (chave: "valor_oferta" | "pedido_minimo", titulo: string, min: number, max: number, step = "1") => (
     <label><span className={rotulo}>{titulo}</span><input type="number" min={min} max={max} step={step} required value={config[chave]}
       onChange={(e) => alterar(chave, Number(e.target.value))} className={input} /></label>
   );
@@ -84,21 +84,15 @@ export function Recuperador({ empresaId, empresaNome }: { empresaId: string; emp
           Ativar recuperação automática de clientes
         </label>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {campoNum("dias_sem_comprar", "Dias sem comprar", 1, 365)}
           <label><span className={rotulo}>Tipo de oferta</span><select value={config.tipo_oferta}
             onChange={(e) => alterar("tipo_oferta", e.target.value as Oferta)} className={input}>
             <option value="percentual">Percentual</option><option value="valor">Valor em reais</option><option value="frete_gratis">Frete grátis</option>
           </select></label>
           {config.tipo_oferta !== "frete_gratis" && campoNum("valor_oferta", config.tipo_oferta === "percentual" ? "Desconto (%)" : "Desconto (R$)", 0, config.tipo_oferta === "percentual" ? 100 : 10000, "0.01")}
           {campoNum("pedido_minimo", "Pedido mínimo (R$)", 0, 100000, "0.01")}
-          {campoNum("validade_dias", "Validade do cupom (dias)", 1, 90)}
-          {campoNum("intervalo_dias", "Intervalo entre ofertas (dias)", 1, 365)}
-          {campoNum("limite_dia", "Limite de envios por dia", 1, 200)}
-          <label><span className={rotulo}>Início da janela (Cuiabá)</span><input type="time" required value={config.janela_inicio}
-            onChange={(e) => alterar("janela_inicio", e.target.value)} className={input} /></label>
-          <label><span className={rotulo}>Fim da janela (Cuiabá)</span><input type="time" required value={config.janela_fim}
-            onChange={(e) => alterar("janela_fim", e.target.value)} className={input} /></label>
         </div>
+        {/* Prazos, limites e janela de envio só pelo banco (recuperador_config): protegem a VPS e o número da loja. */}
+        <p className="text-xs text-neutral-500">Enviado a quem está há {config.dias_sem_comprar} dias sem comprar.</p>
         <label className="block"><span className={rotulo}>Mensagem</span>
           <textarea rows={5} maxLength={2000} value={config.mensagem ?? ""}
             onChange={(e) => alterar("mensagem", e.target.value)} className="w-full rounded-lg border border-neutral-300 bg-white p-3 text-sm dark:border-neutral-700 dark:bg-neutral-950" />

@@ -93,7 +93,7 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
   ]);
   const conversa = conversas?.find((c) => c.telefone === telefone);
   const pausadoAte = Math.max(0, ...(conversas ?? []).map((c) => (c.pausado_ate ? Date.parse(c.pausado_ate) : 0)));
-  const cfg = cfgRow ?? { ia_ativa: false, pausa_humano_minutos: 30, intervalo_saudacao_horas: 12 };
+  const cfg = cfgRow ?? { ia_ativa: false, pausa_humano_minutos: 30, intervalo_saudacao_horas: 3 };
   const salvarConversa = (campos: object) =>
     admin.from("bot_conversas").upsert({ empresa_id: empresaId, telefone, ...campos }, { onConflict: "empresa_id,telefone" });
 

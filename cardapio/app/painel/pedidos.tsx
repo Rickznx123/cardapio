@@ -375,13 +375,8 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
     // "Em aberto" junta todos os status ativos: mudar de novo → preparo → pronto não tira o pedido da lista.
     .filter((p) => !soAbertos || ATIVOS.includes(p.status))
     .filter((p) => !termo || String(p.numero) === termo || normalizar(p.cliente_nome ?? "").includes(termo))
-    // Fila: ativos do mais antigo pro mais novo; entregues no fim, mais recentes primeiro.
-    .sort((a, b) => {
-      const ea = a.status === "entregue" ? 1 : 0;
-      const eb = b.status === "entregue" ? 1 : 0;
-      if (ea !== eb) return ea - eb;
-      return ea ? b.created_at.localeCompare(a.created_at) : a.created_at.localeCompare(b.created_at);
-    });
+    // Mais recente sempre em cima; mudar o status não muda a posição.
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const prontos = pedidos.filter((p) => p.tipo === aba && (p.status === "pronto" || p.status === "saiu"));
 
   return (

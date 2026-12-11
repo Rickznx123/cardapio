@@ -140,3 +140,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   Agendar `POST /api/assinatura/rotina?secret=CRON_SECRET` às `0 13 * * *` (SQL no fim da migration).
 - `020_assinatura_estorno.sql`: status `estornado` em `pagamentos`; `registrar_pagamento_mp` devolve os dias no estorno.
 - `023_avisos_pronto_entregue.sql`: tipos `pedido_pronto_entrega` e `pedido_entregue` em `bot_mensagens` (texto padrão para lojas já conectadas).
+- `024_saudacao_3h.sql`: `bot_config.intervalo_saudacao_horas` passa a 3 (default e lojas atuais). Os tempos do bot não aparecem mais no painel, só pelo banco.
+- `025_recuperador_7_dias.sql`: `recuperador_config.dias_sem_comprar` passa a 7. No painel o recuperador só liga/desliga, oferta e mensagem; prazos, limite e janela só pelo banco.
