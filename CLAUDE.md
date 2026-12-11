@@ -96,7 +96,7 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
 - Antes de imprimir, "reivindica": `update pedidos set impresso_em = now() where id = X and impresso_em is null`;
   só imprime se voltou linha (evita duplicar com duas abas). Toggle "impressão automática" no localStorage.
 - Impressão em iframe oculto (`lib/impressao.ts`, sandbox sem scripts), uma por vez.
-- O cupom traz forma de pagamento, troco ("levar de troco") e PAGO/NÃO PAGO.
+- O cupom traz forma de pagamento, troco ("levar de troco") e PAGO em destaque (não pago: só a forma, sem aviso).
 - Produção: Chrome com `--kiosk-printing` (ver Configurações ▸ Impressoras e tickets). Em dev, testar com "Salvar como PDF".
 
 ## Plano de build
