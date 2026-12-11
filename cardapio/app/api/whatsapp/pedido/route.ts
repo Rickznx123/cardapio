@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { numeroWhats } from "@/lib/telefone";
+import { numeroWhats, variantesWhats } from "@/lib/telefone";
 import type { StatusPedido } from "@/lib/tipos";
 import { preencher, type TipoMensagem, variaveisEmpresa, variaveisPedido } from "@/lib/whatsapp/mensagens";
 import { CAMPOS_EMPRESA, enviar, primeiraVez, secretOk, textoAtivo } from "@/lib/whatsapp/servidor";
@@ -49,6 +49,10 @@ export async function POST(request: Request) {
         admin.from("empresas").select(CAMPOS_EMPRESA).eq("id", empresa_id).single(),
       ]);
       if (!p || !empresa || !(await admin.rpc("empresa_liberada", { p_empresa: empresa_id })).data) return;
+      // Atendente conversando com o cliente (pausa do bot): o aviso automático não interrompe.
+      const { data: pausa } = await admin.from("bot_conversas").select("telefone").eq("empresa_id", empresa_id)
+        .in("telefone", variantesWhats(numeroWhats(p.cliente_telefone)!)).gt("pausado_ate", new Date().toISOString()).limit(1);
+      if (pausa?.length) return;
       const vars = { ...variaveisEmpresa(empresa, origem), ...variaveisPedido(p, empresa.slug, origem) };
       const resumoItens = tipo === "pedido_recebido"
         ? (p.pedido_itens as ItemPedido[]).map((i) =>

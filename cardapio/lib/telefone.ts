@@ -18,3 +18,11 @@ export function linkWhatsApp(telefone: string | null) {
   const n = numeroWhats(telefone);
   return n && `https://wa.me/${n}`;
 }
+
+// O WhatsApp identifica alguns celulares sem o 9 depois do DDD: as duas formas do mesmo número (só dígitos, com 55).
+export function variantesWhats(numero: string) {
+  const d = numero.replace(/\D/g, "");
+  if (/^55\d{2}9\d{8}$/.test(d)) return [d, d.slice(0, 4) + d.slice(5)];
+  if (/^55\d{2}\d{8}$/.test(d)) return [d, `${d.slice(0, 4)}9${d.slice(4)}`];
+  return [d];
+}
