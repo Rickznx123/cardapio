@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { tagEmpresa, tagSlug } from "@/lib/cardapio-cache";
 import { createAdminClient, createPublicClient } from "@/lib/supabase/server";
 import { lerStatusLoja } from "@/lib/status-loja";
-import type { BairroPublico, CategoriaPublica, EmpresaPublica, ItemPublico } from "@/lib/tipos";
+import type { AdicionalPublico, BairroPublico, CategoriaPublica, EmpresaPublica, ItemPublico } from "@/lib/tipos";
 import { Cardapio, type CupomCardapio } from "./cardapio";
 
 // Uma amostra é obrigatória com cacheComponents; slug inválido não consulta o banco (vira 404 no build).
@@ -31,7 +31,7 @@ async function Conteudo({ params }: { params: Promise<{ slug: string }> }) {
 }
 
 const EMPRESA = "id, nome, slug, logo_url, cor_primaria, whatsapp, endereco, capa_url, descricao, horario_texto, aceita_entrega, aceita_retirada, formas_pagamento, tempo_entrega_min, tempo_entrega_max, tempo_retirada, horarios";
-const ITEM = "id, categoria_id, nome, descricao, preco, foto_url, disponivel, destaque, ponto_carne_ativo, ponto_carne_opcoes, ponto_carne_obrigatorio";
+const ITEM = "id, categoria_id, nome, descricao, preco, foto_url, disponivel, destaque, ponto_carne_ativo, ponto_carne_opcoes, ponto_carne_obrigatorio, grupo_adicional_id";
 
 // Tudo o que a página mostra, em cache por slug (só dados públicos, que o anon já lê pela RLS).
 // 4 consultas em 2 idas ao banco (antes: 7) e só quando o cache vence ou é descartado.
@@ -44,11 +44,12 @@ async function carregarCardapio(slug: string) {
 
   const [empresaResposta, cupons] = await Promise.all([
     supabase.from("empresas")
-      .select(`${EMPRESA}, categorias(id, nome), itens(${ITEM}), bairros(id, nome, taxa, pedido_minimo)`)
+      .select(`${EMPRESA}, categorias(id, nome), itens(${ITEM}), bairros(id, nome, taxa, pedido_minimo), adicionais(id, grupo_id, nome, preco)`)
       .eq("slug", slug).eq("ativo", true)
       .eq("categorias.ativo", true).order("ordem", { referencedTable: "categorias" })
       .order("ordem", { referencedTable: "itens" })
       .eq("bairros.ativo", true).order("nome", { referencedTable: "bairros" })
+      .eq("adicionais.disponivel", true).order("ordem", { referencedTable: "adicionais" })
       .maybeSingle(),
     supabase.rpc("cupons_publicos_cardapio", { p_slug: slug }),
   ]);
@@ -60,8 +61,8 @@ async function carregarCardapio(slug: string) {
     cacheTag(tagEmpresa(inativa.id));
     return { tipo: "indisponivel" as const, nome: inativa.nome as string };
   }
-  const { categorias, itens, bairros, ...empresa } = empresaResposta.data as unknown as EmpresaPublica & {
-    categorias: CategoriaPublica[]; itens: ItemPublico[]; bairros: BairroPublico[];
+  const { categorias, itens, bairros, adicionais, ...empresa } = empresaResposta.data as unknown as EmpresaPublica & {
+    categorias: CategoriaPublica[]; itens: ItemPublico[]; bairros: BairroPublico[]; adicionais: AdicionalPublico[];
   };
   cacheTag(tagEmpresa(empresa.id));
 
@@ -76,7 +77,7 @@ async function carregarCardapio(slug: string) {
   return {
     tipo: "ok" as const,
     props: {
-      empresa, statusInicial: lerStatusLoja(statusResposta.data), categorias, itens, bairros,
+      empresa, statusInicial: lerStatusLoja(statusResposta.data), categorias, itens, bairros, adicionais,
       cupons: (cupons.data ?? []) as CupomCardapio[],
     },
   };

@@ -6,15 +6,16 @@ import {
   closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Camera, ExternalLink, List, Plus, Search, Star, X } from "lucide-react";
+import { Camera, ExternalLink, List, Plus, Search, Star, Tags, X } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { toast } from "@/components/toast";
 import { enviarFoto } from "@/lib/foto";
 import { createClient } from "@/lib/supabase/client";
 import type { Empresa } from "../configuracoes";
+import { GerenciarAdicionais } from "./adicionais";
 import { CategoriaCard } from "./categoria";
 import { DrawerItem } from "./item";
-import { acessibilidadeDnd, type Categoria, COLUNAS_ITEM, type ConfigEstoqueItem, type ItemEd, MAX_DESTAQUES, type Ops } from "./tipos";
+import { acessibilidadeDnd, type Categoria, COLUNAS_ITEM, type ConfigEstoqueItem, type GrupoAdicionais, type ItemEd, MAX_DESTAQUES, type Ops } from "./tipos";
 
 const supabase = createClient();
 const normalizar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -42,6 +43,8 @@ export function EditorCardapio({ empresa, mudou }: { empresa: Empresa; mudou: (e
   const [menuCats, setMenuCats] = useState(false);
   const [focar, setFocar] = useState<string | null>(null);
   const [enviandoFoto, setEnviandoFoto] = useState<string | null>(null);
+  const [grupos, setGrupos] = useState<GrupoAdicionais[]>([]);
+  const [verAdicionais, setVerAdicionais] = useState(false);
 
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -53,9 +56,12 @@ export function EditorCardapio({ empresa, mudou }: { empresa: Empresa; mudou: (e
       supabase.from("categorias").select("id, nome, ordem, ativo").eq("empresa_id", empresa.id).order("ordem"),
       supabase.from("itens").select(COLUNAS_ITEM).eq("empresa_id", empresa.id).order("ordem"),
       supabase.from("estoque_itens").select("item_id, controlado, quantidade, minimo, indisponivel_zerado").eq("empresa_id", empresa.id),
-    ]).then(([c, i, e]) => {
+      supabase.from("grupos_adicionais").select("id, nome, adicionais(id, grupo_id, nome, preco, disponivel, ordem)")
+        .eq("empresa_id", empresa.id).order("created_at").order("ordem", { referencedTable: "adicionais" }),
+    ]).then(([c, i, e, g]) => {
       if (c.error || i.error || e.error) return toast.erro((c.error ?? i.error ?? e.error)!.message);
       setCats(c.data);
+      setGrupos(g.data ?? []); // sem a migration 027 o editor segue funcionando, só sem adicionais
       const estoquePorItem = new Map((e.data ?? []).map((estoque) => [estoque.item_id, estoque]));
       setItens((i.data ?? []).map((item) => {
         const estoque = estoquePorItem.get(item.id);
@@ -144,7 +150,7 @@ export function EditorCardapio({ empresa, mudou }: { empresa: Empresa; mudou: (e
       id, k: id, categoria_id: categoriaId, nome: "", descricao: null, preco: 0, foto_url: null,
       disponivel: true, destaque: false, ordem: 9999, rascunho: true,
       ponto_carne_ativo: false, ponto_carne_opcoes: ["Mal passado", "Ao ponto", "Bem passado"],
-      ponto_carne_obrigatorio: false, estoque_controlado: false, estoque_quantidade: 0, estoque_minimo: 0,
+      ponto_carne_obrigatorio: false, grupo_adicional_id: null, estoque_controlado: false, estoque_quantidade: 0, estoque_minimo: 0,
       estoque_indisponivel_zerado: false,
     }]);
   }
@@ -155,7 +161,7 @@ export function EditorCardapio({ empresa, mudou }: { empresa: Empresa; mudou: (e
       empresa_id: empresa.id, categoria_id: item.categoria_id, nome: `${item.nome} (cópia)`, descricao: item.descricao,
       preco: item.preco, foto_url: item.foto_url, disponivel: item.disponivel, ordem,
       ponto_carne_ativo: item.ponto_carne_ativo, ponto_carne_opcoes: item.ponto_carne_opcoes,
-      ponto_carne_obrigatorio: item.ponto_carne_obrigatorio,
+      ponto_carne_obrigatorio: item.ponto_carne_obrigatorio, grupo_adicional_id: item.grupo_adicional_id,
     }).select(COLUNAS_ITEM).single();
     if (error) return toast.erro(error.message);
     setItens((l) => [...l, {
@@ -278,6 +284,10 @@ export function EditorCardapio({ empresa, mudou }: { empresa: Empresa; mudou: (e
               className="flex h-10 items-center gap-1.5 rounded-lg border border-neutral-300 px-3 text-sm font-medium hover:bg-white dark:border-neutral-700 dark:hover:bg-neutral-800">
               <Search className="size-4" /><span className="hidden sm:inline">Buscar</span>
             </button>
+            <button onClick={() => setVerAdicionais(true)}
+              className="flex h-10 items-center gap-1.5 rounded-lg border border-neutral-300 px-3 text-sm font-medium hover:bg-white dark:border-neutral-700 dark:hover:bg-neutral-800">
+              <Tags className="size-4" /> Adicionais
+            </button>
             <Link href={`/${empresa.slug}`} target="_blank"
               className="flex h-10 items-center gap-1.5 rounded-lg border border-neutral-300 px-3 text-sm font-medium hover:bg-white dark:border-neutral-700 dark:hover:bg-neutral-800">
               <ExternalLink className="size-4" /> Ver cardápio
@@ -394,8 +404,19 @@ export function EditorCardapio({ empresa, mudou }: { empresa: Empresa; mudou: (e
       )}
 
       {emEdicao && !emEdicao.rascunho && (
-        <DrawerItem key={emEdicao.id} item={emEdicao} categorias={cats} ops={ops} enviandoFoto={enviandoFoto === emEdicao.id}
+        <DrawerItem key={emEdicao.id} item={emEdicao} categorias={cats} grupos={grupos} ops={ops} enviandoFoto={enviandoFoto === emEdicao.id}
+          gerenciarAdicionais={() => setVerAdicionais(true)}
           fechar={() => setEditando(null)} />
+      )}
+
+      {verAdicionais && (
+        <GerenciarAdicionais empresaId={empresa.id} grupos={grupos} fechar={() => setVerAdicionais(false)}
+          mudar={(g) => {
+            setGrupos(g);
+            // grupo excluído: o banco já soltou os produtos (on delete set null)
+            const ids = new Set(g.map((x) => x.id));
+            setItens((l) => l.map((i) => (i.grupo_adicional_id && !ids.has(i.grupo_adicional_id) ? { ...i, grupo_adicional_id: null } : i)));
+          }} />
       )}
     </div>
   );

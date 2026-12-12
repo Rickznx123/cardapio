@@ -10,11 +10,11 @@ import { Modal } from "@/components/modal";
 import { useArmazenado } from "@/lib/armazenado";
 import { varsCor } from "@/lib/cor";
 import { temHorarios, textoDia } from "@/lib/horarios";
-import { adicionarCom, type LinhaCarrinho } from "@/lib/linhas";
+import { adicionarCom, type LinhaCarrinho, precoLinha } from "@/lib/linhas";
 import { lerStatusLoja, type StatusLoja } from "@/lib/status-loja";
 import { createPublicoClient as createClient } from "@/lib/supabase/publico";
 import {
-  type BairroPublico, brl, type CategoriaPublica, DIAS, type EmpresaPublica, FORMAS, type ItemPublico, textoTempo,
+  type AdicionalPublico, type BairroPublico, brl, type CategoriaPublica, DIAS, type EmpresaPublica, FORMAS, type ItemPublico, textoTempo,
 } from "@/lib/tipos";
 // Carrinho/checkout só baixa quando o cliente põe o 1º item (o primeiro acesso leva só a lista).
 const carregarCheckout = () => import("./checkout").then((m) => m.Checkout);
@@ -24,7 +24,7 @@ import { ItemSheet } from "./item-sheet";
 export type CupomCardapio = { codigo: string; tipo: "percentual" | "valor" | "frete_gratis"; valor: number | string; pedido_minimo: number | string };
 type Props = {
   empresa: EmpresaPublica; categorias: CategoriaPublica[]; itens: ItemPublico[]; bairros: BairroPublico[];
-  cupons: CupomCardapio[]; statusInicial: StatusLoja;
+  adicionais?: AdicionalPublico[]; cupons: CupomCardapio[]; statusInicial: StatusLoja;
 };
 export type UltimoPedido = { em: string; linhas: LinhaCarrinho[] };
 
@@ -41,7 +41,7 @@ function snapshotAviso(key: string) {
   catch { return false; }
 }
 
-export function Cardapio({ empresa, categorias, itens: itensCache, bairros, cupons, statusInicial }: Props) {
+export function Cardapio({ empresa, categorias, itens: itensCache, bairros, adicionais = [], cupons, statusInicial }: Props) {
   const [salvo, setLinhas] = useArmazenado<LinhaCarrinho[]>(`carrinho:${empresa.slug}`, []);
   const [ultimo] = useArmazenado<UltimoPedido | null>(`ultimo:${empresa.slug}`, null);
   const [cupomInicial, setCupomInicial] = useState<string | null>(null);
@@ -98,10 +98,14 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, cupo
 
   // Ignora formato antigo e itens que saíram do cardápio ou esgotaram desde que foram pro carrinho.
   const porId = new Map(itens.filter((i) => i.disponivel).map((i) => [i.id, i]));
-  const linhas = (Array.isArray(salvo) ? salvo : []).filter((l) => porId.has(l.item_id));
+  const adicionalPorId = new Map(adicionais.map((a) => [a.id, a]));
+  // Adicional que saiu do cardápio some da linha (não é cobrado).
+  const linhas = (Array.isArray(salvo) ? salvo : []).filter((l) => porId.has(l.item_id))
+    .map((l) => (l.adicionais?.length ? { ...l, adicionais: l.adicionais.filter((id) => adicionalPorId.has(id)) } : l));
+  const unitario = (l: LinhaCarrinho) => precoLinha(porId.get(l.item_id)!.preco, l, (id) => adicionalPorId.get(id)?.preco ?? 0);
   const qtdItem = (id: string) => linhas.reduce((s, l) => s + (l.item_id === id ? l.quantidade : 0), 0);
   const qtd = linhas.reduce((s, l) => s + l.quantidade, 0);
-  const subtotal = linhas.reduce((s, l) => s + porId.get(l.item_id)!.preco * l.quantidade, 0);
+  const subtotal = linhas.reduce((s, l) => s + unitario(l) * l.quantidade, 0);
   const temItens = qtd > 0;
   useEffect(() => { if (temItens) void carregarCheckout(); }, [temItens]); // pronto antes de abrir o carrinho
 
@@ -117,7 +121,10 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, cupo
   function repetir() {
     let novo = linhas;
     for (const l of ultimo?.linhas ?? []) {
-      if (porId.has(l.item_id)) novo = adicionarCom(novo, l.item_id, l.quantidade, l.observacao, l.ponto_carne ?? null);
+      if (porId.has(l.item_id)) {
+        novo = adicionarCom(novo, l.item_id, l.quantidade, l.observacao, l.ponto_carne ?? null,
+          (l.adicionais ?? []).filter((id) => adicionalPorId.has(id)));
+      }
     }
     setLinhas(novo);
     if (novo.length) { setAberto(true); scrollTo(0, 0); }
@@ -129,7 +136,7 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, cupo
     <div style={varsCor(empresa.cor_primaria)} className="min-h-dvh flex-1 bg-neutral-50 text-neutral-900">
       {aberto && qtd > 0 ? (
         <Checkout empresa={empresa} statusLoja={statusLoja} statusErro={erroStatus} bairros={bairros} linhas={linhas}
-          porId={porId} subtotal={subtotal} cupomInicial={cupomInicial}
+          porId={porId} adicionalPorId={adicionalPorId} unitario={unitario} subtotal={subtotal} cupomInicial={cupomInicial}
           setLinhas={setLinhas} fechar={() => setAberto(false)} />
       ) : (
         <main className="mx-auto w-full max-w-5xl bg-white pb-28 sm:my-4 sm:rounded-3xl sm:shadow-sm">
@@ -229,7 +236,8 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, cupo
 
       {itemAberto && (
         <ItemSheet key={itemAberto.id} item={itemAberto} podePedir={podePedir} fechar={() => setItemAberto(null)}
-          adicionar={(q, obs, ponto) => setLinhas(adicionarCom(linhas, itemAberto.id, q, obs, ponto))} />
+          adicionais={itemAberto.grupo_adicional_id ? adicionais.filter((a) => a.grupo_id === itemAberto.grupo_adicional_id) : []}
+          adicionar={(q, obs, ponto, extras) => setLinhas(adicionarCom(linhas, itemAberto.id, q, obs, ponto, extras))} />
       )}
       {info && <InfoModal empresa={empresa} bairros={bairros} fechar={() => setInfo(false)} />}
     </div>

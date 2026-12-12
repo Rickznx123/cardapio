@@ -5,7 +5,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowRightLeft, Copy, GripVertical, ImagePlus, Loader2, MoreVertical, Pencil, Star, Trash2, X } from "lucide-react";
 import { toast } from "@/components/toast";
-import { type Categoria, fecharMenu, type ItemEd, lerPreco, menuCaixa, menuItem, mostrarPreco, type Ops } from "./tipos";
+import { type Categoria, fecharMenu, type GrupoAdicionais, type ItemEd, lerPreco, menuCaixa, menuItem, mostrarPreco, type Ops } from "./tipos";
 
 const iconeBtn = "flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800";
 const campoInline = "rounded-lg border border-transparent bg-transparent px-2 py-1 hover:border-neutral-300 focus:border-rose-500 focus:outline-none dark:hover:border-neutral-700";
@@ -134,8 +134,9 @@ export function LinhaItem({ item: i, ops, arrastavel, enviandoFoto }: {
 }
 
 // Drawer lateral: descrição, foto grande e o resto dos campos. Tudo salva sozinho.
-export function DrawerItem({ item: i, categorias, ops, enviandoFoto, fechar }: {
-  item: ItemEd; categorias: Categoria[]; ops: Ops; enviandoFoto: boolean; fechar: () => void;
+export function DrawerItem({ item: i, categorias, grupos, ops, enviandoFoto, fechar, gerenciarAdicionais }: {
+  item: ItemEd; categorias: Categoria[]; grupos: GrupoAdicionais[]; ops: Ops; enviandoFoto: boolean; fechar: () => void;
+  gerenciarAdicionais: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -260,6 +261,29 @@ export function DrawerItem({ item: i, categorias, ops, enviandoFoto, fechar }: {
                 </label>
               </>
             )}
+          </section>
+          <section className="space-y-3 rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
+            <label className="flex min-h-11 items-center justify-between gap-3">
+              <span className="text-sm font-medium">Adicionais</span>
+              <input type="checkbox" role="switch" checked={!!i.grupo_adicional_id}
+                onChange={(e) => {
+                  if (!e.target.checked) return ops.atualizarItem(i.id, { grupo_adicional_id: null });
+                  if (!grupos.length) return gerenciarAdicionais();
+                  ops.atualizarItem(i.id, { grupo_adicional_id: grupos[0].id });
+                }}
+                className="size-5 accent-rose-600" />
+            </label>
+            {i.grupo_adicional_id && (
+              <label className="block"><span className={rotulo}>Grupo de adicionais</span>
+                <select value={i.grupo_adicional_id} className={`${campo} h-11 dark:bg-neutral-900`}
+                  onChange={(e) => ops.atualizarItem(i.id, { grupo_adicional_id: e.target.value })}>
+                  {grupos.map((g) => <option key={g.id} value={g.id}>{g.nome} ({g.adicionais.length})</option>)}
+                </select>
+              </label>
+            )}
+            <button onClick={gerenciarAdicionais} className="text-sm font-semibold text-rose-600 hover:underline">
+              {grupos.length ? "Gerenciar grupos de adicionais" : "Criar grupo de adicionais"}
+            </button>
           </section>
           <div className="flex items-center justify-between gap-3 rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
             <span className="text-sm font-medium">Situação</span><Disponivel item={i} ops={ops} />

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CircleCheck, X } from "lucide-react";
 import { SeletorItens, useCardapio } from "@/components/seletor-itens";
 import { toast } from "@/components/toast";
-import { type LinhaCarrinho, paraRpc } from "@/lib/linhas";
+import { type LinhaCarrinho, paraRpc, precoLinha } from "@/lib/linhas";
 import { createClient } from "@/lib/supabase/client";
 import { brl } from "@/lib/tipos";
 
@@ -20,9 +20,10 @@ export function Selecao({ empresaId, mesa, cancelar, enviado }: {
   const [sucesso, setSucesso] = useState(false);
   const [perguntando, setPerguntando] = useState(false);
 
-  const preco = (id: string) => cardapio?.itens.find((i) => i.id === id)?.preco ?? 0;
+  const precoAdicional = (id: string) => cardapio?.adicionais.find((a) => a.id === id)?.preco ?? 0;
+  const preco = (l: LinhaCarrinho) => precoLinha(cardapio?.itens.find((i) => i.id === l.item_id)?.preco ?? 0, l, precoAdicional);
   const qtd = linhas.reduce((s, l) => s + l.quantidade, 0);
-  const total = linhas.reduce((s, l) => s + preco(l.item_id) * l.quantidade, 0);
+  const total = linhas.reduce((s, l) => s + preco(l) * l.quantidade, 0);
 
   async function enviar(imprimir: boolean) {
     setPerguntando(false);
@@ -63,7 +64,7 @@ export function Selecao({ empresaId, mesa, cancelar, enviado }: {
       </header>
 
       {cardapio ? (
-        <SeletorItens categorias={cardapio.categorias} itens={cardapio.itens} linhas={linhas} setLinhas={setLinhas} />
+        <SeletorItens categorias={cardapio.categorias} itens={cardapio.itens} adicionais={cardapio.adicionais} linhas={linhas} setLinhas={setLinhas} />
       ) : (
         <div className="space-y-3 p-3">{[0, 1, 2, 3].map((n) => <div key={n} className="h-16 animate-pulse rounded-xl bg-neutral-100 dark:bg-neutral-800" />)}</div>
       )}

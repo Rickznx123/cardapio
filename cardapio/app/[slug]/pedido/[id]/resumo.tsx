@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { Bike, ChefHat, CircleCheck, CircleX, Clock, MessageCircle, PackageCheck, Receipt, Store } from "lucide-react";
 import { varsCor } from "@/lib/cor";
 import { createPublicoClient as createClient } from "@/lib/supabase/publico";
-import { brl, FORMAS, type PedidoPublico, STATUS } from "@/lib/tipos";
+import { brl, FORMAS, type PedidoPublico, STATUS, textoAdicionais } from "@/lib/tipos";
 
 const supabase = createClient();
 const ETAPAS = [
@@ -24,6 +24,7 @@ function mensagemWhatsApp(p: PedidoPublico, empresa: string) {
     ...p.itens.flatMap((i) => [
       `${i.quantidade}x ${i.nome} — ${brl(i.preco * i.quantidade)}`,
       ...(i.ponto_carne ? [`   Ponto: ${i.ponto_carne}`] : []),
+      ...(i.adicionais?.length ? [`   + ${textoAdicionais(i.adicionais)}`] : []),
       ...(i.observacao ? [`   _${i.observacao}_`] : []),
     ]),
     "",
@@ -133,6 +134,7 @@ export function Pedido() {
             <li key={n}>
               <div className="flex justify-between gap-2"><span>{i.quantidade}x {i.nome}</span><span>{brl(i.preco * i.quantidade)}</span></div>
               {i.ponto_carne && <p className="text-sm font-medium text-rose-700">Ponto: {i.ponto_carne}</p>}
+              {i.adicionais?.length ? <p className="text-sm font-medium text-emerald-700">+ {textoAdicionais(i.adicionais)}</p> : null}
               {i.observacao && <p className="text-sm text-neutral-500">» {i.observacao}</p>}
             </li>
           ))}

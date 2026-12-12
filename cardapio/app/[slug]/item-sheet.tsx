@@ -2,17 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
-import { brl, type ItemPublico } from "@/lib/tipos";
+import { EscolhaAdicionais } from "@/components/adicionais";
+import { type AdicionalPublico, brl, type ItemPublico } from "@/lib/tipos";
 
 // Bottom sheet do item: foto grande, observação, quantidade, adicionar.
-export function ItemSheet({ item, podePedir, adicionar, fechar }: {
-  item: ItemPublico; podePedir: boolean;
-  adicionar: (quantidade: number, observacao: string, pontoCarne: string | null) => void; fechar: () => void;
+export function ItemSheet({ item, adicionais = [], podePedir, adicionar, fechar }: {
+  item: ItemPublico; adicionais?: AdicionalPublico[]; podePedir: boolean;
+  adicionar: (quantidade: number, observacao: string, pontoCarne: string | null, adicionais: string[]) => void; fechar: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [qtd, setQtd] = useState(1);
   const [obs, setObs] = useState("");
   const [pontoCarne, setPontoCarne] = useState("");
+  const [extras, setExtras] = useState<string[]>([]);
+  const unitario = item.preco + adicionais.filter((a) => extras.includes(a.id)).reduce((s, a) => s + a.preco, 0);
   const opcoesPonto = item.ponto_carne_opcoes ?? [];
 
   useEffect(() => {
@@ -65,6 +68,7 @@ export function ItemSheet({ item, podePedir, adicionar, fechar }: {
                 </div>
               </fieldset>
             )}
+            <EscolhaAdicionais opcoes={adicionais} valor={extras} mudar={setExtras} />
             <label className="block">
               <span className="mb-1 block text-sm font-medium">Alguma observação?</span>
               <textarea value={obs} onChange={(e) => setObs(e.target.value)} maxLength={140} rows={2}
@@ -90,10 +94,10 @@ export function ItemSheet({ item, podePedir, adicionar, fechar }: {
                 </button>
               </div>
               <button disabled={Boolean(item.ponto_carne_ativo && item.ponto_carne_obrigatorio && !pontoCarne)}
-                onClick={() => { adicionar(qtd, obs, pontoCarne || null); ref.current?.close(); }}
+                onClick={() => { adicionar(qtd, obs, pontoCarne || null, extras); ref.current?.close(); }}
                 className="flex h-12 flex-1 items-center justify-between rounded-full bg-(--cor) px-5 font-semibold text-(--cor-texto)">
                 <span>Adicionar</span>
-                <span>{brl(item.preco * qtd)}</span>
+                <span>{brl(unitario * qtd)}</span>
               </button>
             </>
           ) : (

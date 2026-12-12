@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adicionarCom, paraRpc, type LinhaCarrinho } from "./linhas.ts";
+import { adicionarCom, paraRpc, precoLinha, type LinhaCarrinho } from "./linhas.ts";
 
 const linha = (id: string, ponto_carne: string | null): LinhaCarrinho => ({
   id, item_id: "burger", quantidade: 1, observacao: "", ponto_carne,
@@ -26,4 +26,20 @@ test("RPC recebe o ponto escolhido e mantém linhas antigas sem escolha compatí
   const linhas = [linha("a", "Ao ponto"), { ...linha("b", null), ponto_carne: undefined }];
 
   assert.deepEqual(paraRpc(linhas).map((l) => l.ponto_carne), ["Ao ponto", null]);
+});
+
+test("adicionais diferentes viram linhas separadas; a mesma escolha em outra ordem soma", () => {
+  let linhas = adicionarCom([], "porcao", 1, "", null, ["bacon", "queijo"]);
+  linhas = adicionarCom(linhas, "porcao", 1, "", null, ["queijo", "bacon"]);
+  linhas = adicionarCom(linhas, "porcao", 1, "", null, ["bacon"]);
+
+  assert.equal(linhas.length, 2);
+  assert.equal(linhas[0].quantidade, 2);
+  assert.deepEqual(paraRpc(linhas).map((l) => l.adicionais), [["bacon", "queijo"], ["bacon"]]);
+});
+
+test("preço da linha soma os adicionais; linha antiga sem adicionais vale o preço do item", () => {
+  const precos: Record<string, number> = { bacon: 6, queijo: 6 };
+  assert.equal(precoLinha(30, { adicionais: ["bacon", "queijo"] }, (id) => precos[id] ?? 0), 42);
+  assert.equal(precoLinha(30, {}, () => 99), 30);
 });

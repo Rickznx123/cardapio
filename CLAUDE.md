@@ -159,3 +159,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
 - `024_saudacao_3h.sql`: `bot_config.intervalo_saudacao_horas` passa a 3 (default e lojas atuais). Os tempos do bot não aparecem mais no painel, só pelo banco.
 - `025_recuperador_7_dias.sql`: `recuperador_config.dias_sem_comprar` passa a 7. No painel o recuperador só liga/desliga, oferta e mensagem; prazos, limite e janela só pelo banco.
 - `026_numero_por_dia.sql`: nº do pedido volta a 1 a cada dia de trabalho (`empresas.ultimo_pedido_dia` + trigger `empresas_numero_diario`); sai a unique `(empresa_id, numero)`.
+- `027_adicionais.sql`: `grupos_adicionais`/`adicionais` (pagos, opcionais, sem limite), `itens.grupo_adicional_id`, `pedido_itens.adicionais` (retrato `[{nome, preco}]`);
+  `_adicionar_itens` valida `adicionais: [id]` de cada linha e soma o preço em `pedido_itens.preco`. Painel: Cardápio ▸ Adicionais + "Adicionais" no Editar produto.

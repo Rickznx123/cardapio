@@ -14,6 +14,7 @@ type Mesa = { id: string; numero: number };
 type Comanda = { id: string; mesa_id: string; total: number };
 type ItemComanda = {
   id: string; nome: string; preco: number; quantidade: number; observacao: string | null; ponto_carne: string | null;
+  adicionais: { nome: string; preco: number }[] | null;
   pedidos: { numero: number; status: StatusPedido };
 };
 
@@ -104,7 +105,7 @@ function MesaView({ membro, mesa, comanda, voltar, atualizou }: {
   useEffect(() => {
     if (!comanda) return;
     supabase.from("pedido_itens")
-      .select("id, nome, preco, quantidade, observacao, ponto_carne, pedidos!inner(numero, status, comanda_id)")
+      .select("id, nome, preco, quantidade, observacao, ponto_carne, adicionais, pedidos!inner(numero, status, comanda_id)")
       .eq("pedidos.comanda_id", comanda.id)
       .then(({ data, error }) => {
         if (error) return toast.erro(error.message);
@@ -138,6 +139,7 @@ function MesaView({ membro, mesa, comanda, voltar, atualizou }: {
                 <div className="min-w-0">
                   <p className={`text-lg ${cancelado ? "line-through" : ""}`}>{i.quantidade}x {i.nome}</p>
                   {i.ponto_carne && <p className="font-medium text-rose-700 dark:text-rose-400">Ponto: {i.ponto_carne}</p>}
+                  {i.adicionais?.length ? <p className="font-medium text-emerald-700 dark:text-emerald-400">+ {i.adicionais.map((a) => a.nome).join(", ")}</p> : null}
                   {i.observacao && <p className="font-medium text-rose-700 dark:text-rose-400">» {i.observacao}</p>}
                   <p className="text-xs text-neutral-500">Pedido #{i.pedidos.numero} · {STATUS[i.pedidos.status]}</p>
                 </div>

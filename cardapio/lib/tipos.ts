@@ -32,7 +32,13 @@ export type ItemPublico = {
   id: string; categoria_id: string; nome: string; descricao: string | null;
   preco: number; foto_url: string | null; disponivel: boolean; destaque?: boolean;
   ponto_carne_ativo?: boolean; ponto_carne_opcoes?: string[]; ponto_carne_obrigatorio?: boolean;
+  grupo_adicional_id?: string | null;
 };
+// Adicional pago de um grupo (ex.: Bacon R$ 6). O item usa os do seu grupo_adicional_id.
+export type AdicionalPublico = { id: string; grupo_id: string; nome: string; preco: number };
+// Retrato gravado em pedido_itens.adicionais.
+export type AdicionalPedido = { nome: string; preco: number };
+export const textoAdicionais = (a: AdicionalPedido[] | null | undefined) => (a ?? []).map((x) => x.nome).join(", ");
 export type BairroPublico = { id: string; nome: string; taxa: number; pedido_minimo: number };
 
 // Retorno da RPC ver_pedido_publico (sem telefone/endereço).
@@ -46,5 +52,6 @@ export type PedidoPublico = {
   taxa: number; subtotal: number; total: number; created_at: string;
   forma_pagamento: FormaPagamento | null; troco_para: number | null; pago: boolean;
   desconto: number; cupom: string | null;
-  itens: { nome: string; preco: number; quantidade: number; observacao: string | null; ponto_carne?: string | null }[];
+  itens: { nome: string; preco: number; quantidade: number; observacao: string | null; ponto_carne?: string | null;
+    adicionais?: AdicionalPedido[] | null }[];
 };

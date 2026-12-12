@@ -6,7 +6,7 @@ export const tagEmpresa = (id: string) => `cardapio:${id}`;
 export const tagSlug = (slug: string) => `cardapio:slug:${slug}`;
 
 // Tabelas e RPCs cuja escrita muda o que o cardápio público mostra (inclui baixa/devolução de estoque).
-const TABELAS = new Set(["empresas", "categorias", "itens", "bairros", "cupons", "estoque_itens"]);
+const TABELAS = new Set(["empresas", "categorias", "itens", "bairros", "cupons", "estoque_itens", "grupos_adicionais", "adicionais"]);
 const RPCS = new Set([
   "reordenar", "configurar_estoque_item", "registrar_movimentacao_estoque", "alternar_loja",
   "aceitar_pedido", "aceitar_pedidos_expirados", "recusar_pedido", "cancelar_pedido",

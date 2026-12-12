@@ -57,3 +57,12 @@ test("comanda da cozinha omite valores e a do caixa inclui totais, desconto e da
   assert.match(caixa, /Cliente Teste/);
   assert.match(caixa, /Dinheiro/);
 });
+
+test("adicionais saem nas duas vias; não pago não imprime o aviso grande, pago imprime PAGO", () => {
+  const comAdicional = { ...pedido, pedido_itens: [{ ...pedido.pedido_itens[0], adicionais: [{ nome: "Bacon", preco: 6 }, { nome: "Queijo <b>", preco: 6 }] }] };
+  const [cozinha, caixa] = comandasPedidoAceito("Restaurante", comAdicional);
+  assert.match(cozinha, /\+ Bacon, Queijo &lt;b&gt;/);
+  assert.match(caixa, /\+ Bacon/);
+  assert.doesNotMatch(caixa, /NÃO PAGO/);
+  assert.match(comandasPedidoAceito("Restaurante", { ...pedido, pago: true })[1], />PAGO</);
+});
