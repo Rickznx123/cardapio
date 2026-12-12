@@ -284,7 +284,7 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
 
   async function mudarStatus(p: PedidoBalcao, status: StatusPedido) {
     // Não pago (mesa paga no fechamento da comanda): oferece receber junto ou finalizar sem receber.
-    if (status === "entregue" && !p.pago && p.tipo !== "mesa") return setPagando({ p, finalizar: true });
+    if (status === "entregue" && !p.pago && !p.fiado && p.tipo !== "mesa") return setPagando({ p, finalizar: true });
     const { error } = await supabase.from("pedidos").update({ status }).eq("id", p.id);
     if (error) return toast.erro(error.message);
     guardar({ ...p, status });
@@ -637,8 +637,9 @@ function LinhaPedido({ p, agora, mudarStatus, cancelar, detalhes, pagar, reimpri
           Cupom {p.cupons?.codigo ?? ""} · −{brl(p.desconto)}
         </p>}
         <p className="flex flex-wrap items-center justify-end gap-1 text-xs lg:justify-start">
-          <span className={`rounded px-1.5 py-0.5 font-bold ${p.pago ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"}`}>
-            {p.pago ? "Pago" : "Não pago"}
+          <span className={`rounded px-1.5 py-0.5 font-bold ${p.pago ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+            : p.fiado ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"}`}>
+            {p.pago ? "Pago" : p.fiado ? "Fiado" : "Não pago"}
           </span>
           {p.forma_pagamento && <span className="text-neutral-600 dark:text-neutral-400">{FORMAS[p.forma_pagamento]}</span>}
         </p>
@@ -740,6 +741,20 @@ function PagarModal({ p, finalizar, formas, empresaId, fechar, salvo }: {
             className="h-12 w-full rounded-lg bg-emerald-600 font-semibold text-white disabled:opacity-50">
             {finalizar ? `Receber ${brl(p.total)} e finalizar` : `Confirmar pagamento de ${brl(p.total)}`}
           </button>
+          {p.fiado ? (
+            <button disabled={salvando} onClick={() => salvar({ fiado: false }, `Pedido #${p.numero} saiu do fiado`)}
+              className="h-11 w-full rounded-lg border border-neutral-300 font-semibold dark:border-neutral-700">
+              Tirar do fiado
+            </button>
+          ) : p.cliente_telefone ? (
+            <button disabled={salvando}
+              onClick={() => salvar({ fiado: true, ...(finalizar ? { status: "entregue" as const } : {}) }, `Pedido #${p.numero} na conta de ${p.cliente_nome ?? "cliente"}`)}
+              className="h-11 w-full rounded-lg border border-amber-400 font-semibold text-amber-800 dark:text-amber-300">
+              Pôr no fiado (pagar depois)
+            </button>
+          ) : (
+            <p className="text-center text-xs text-neutral-500">Para pôr no fiado, o pedido precisa do telefone do cliente.</p>
+          )}
           {finalizar && (
             <button disabled={salvando} onClick={() => salvar({ status: "entregue" }, `Pedido #${p.numero} finalizado sem receber`)}
               className="h-11 w-full rounded-lg border border-neutral-300 font-semibold dark:border-neutral-700">

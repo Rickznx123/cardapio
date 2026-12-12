@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Armchair, BarChart3, Bike, ChevronDown, ClipboardList, CreditCard, ExternalLink, History, Info, LogOut, Menu, MessageCircle, Package, Printer, QrCode,
+  Armchair, BarChart3, Bike, ChevronDown, ClipboardList, CreditCard, HandCoins, ExternalLink, History, Info, LogOut, Menu, MessageCircle, Package, Printer, QrCode,
   Settings, SlidersHorizontal, TicketPercent, TrendingUp, Users, UtensilsCrossed, Wallet,
 } from "lucide-react";
 import { Modal } from "@/components/modal";
@@ -27,6 +27,7 @@ import { Assinar, Checklist, FaixaTrial, FaixaVencido, TesteEncerrado } from "./
 import { QrModal } from "./qr";
 import { carregarSessao, type Papel, supabase } from "./ui";
 import { Caixas } from "./vendas/caixas";
+import { Fiado } from "./vendas/fiado";
 import { Historico } from "./vendas/historico";
 import { Relatorios } from "./vendas/relatorios";
 import { WhatsApp } from "./whatsapp";
@@ -42,6 +43,7 @@ const MENU: (Item | Grupo)[] = [
   { grupo: "Vendas", Icone: TrendingUp, itens: [
     { id: "historico", nome: "Histórico de pedidos", Icone: History, papeis: TODOS },
     { id: "caixas", nome: "Caixas", Icone: Wallet, papeis: TODOS },
+    { id: "fiado", nome: "Fiado", Icone: HandCoins, papeis: TODOS },
     { id: "relatorios", nome: "Relatórios", Icone: BarChart3, papeis: TODOS },
   ] },
   { id: "assinatura", nome: "Assinatura", Icone: CreditCard, papeis: DONO },
@@ -203,6 +205,7 @@ export default function Painel() {
             <h1 className={atual.id === "cardapio" ? "sr-only" : "mb-5 text-2xl font-bold"}>{atual.nome}</h1>
             {atual.id === "historico" && <Historico empresaId={empresa.id} empresaNome={empresa.nome} config={config} virada={virada} />}
             {atual.id === "caixas" && <Caixas empresaId={empresa.id} empresaNome={empresa.nome} formas={formas} config={config} />}
+            {atual.id === "fiado" && <Fiado empresaId={empresa.id} formas={formas} />}
             {atual.id === "relatorios" && <Relatorios empresaId={empresa.id} virada={virada} />}
             {atual.id === "cardapio" && <EditorCardapio {...props} />}
             {atual.id === "estoque" && <Estoque empresaId={empresa.id} podeAlterar={papel === "dono"} />}

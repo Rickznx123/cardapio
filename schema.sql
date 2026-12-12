@@ -206,6 +206,7 @@ create table pedidos (
   aceito_em         timestamptz,
   origem            origem_pedido not null default 'web',
   caixa_id          uuid references caixas(id),       -- caixa em que foi recebido (trigger pedidos_caixa)
+  fiado             boolean not null default false,   -- na conta do cliente até receber (Vendas ▸ Fiado)
   created_at        timestamptz not null default now()
 );
 create index pedidos_empresa_numero on pedidos (empresa_id, numero); -- nº só é único dentro do dia de trabalho
@@ -2669,3 +2670,6 @@ as $$
   from pedidos p join empresas e on e.id = p.empresa_id
   where p.id = p_id and e.slug = p_slug and p.tipo <> 'mesa';
 $$;
+
+-- ---------- FIADO (migration 028) ----------
+create index if not exists pedidos_fiado_aberto on pedidos (empresa_id, cliente_id) where fiado and not pago;
