@@ -161,3 +161,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
 - `026_numero_por_dia.sql`: nº do pedido volta a 1 a cada dia de trabalho (`empresas.ultimo_pedido_dia` + trigger `empresas_numero_diario`); sai a unique `(empresa_id, numero)`.
 - `027_adicionais.sql`: `grupos_adicionais`/`adicionais` (pagos, opcionais, sem limite), `itens.grupo_adicional_id`, `pedido_itens.adicionais` (retrato `[{nome, preco}]`);
   `_adicionar_itens` valida `adicionais: [id]` de cada linha e soma o preço em `pedido_itens.preco`. Painel: Cardápio ▸ Adicionais + "Adicionais" no Editar produto.
+- `028_fiado.sql`: `pedidos.fiado` (na conta do cliente). Pagar ▸ "Pôr no fiado" (precisa de telefone); Vendas ▸ Fiado agrupa por cliente e
+  "Receber" quita a conta toda num update (trigger `pedidos_caixa`: caixa aberto, entra no caixa do dia do recebimento).
