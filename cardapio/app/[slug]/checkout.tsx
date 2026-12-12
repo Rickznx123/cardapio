@@ -161,6 +161,8 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
       setEnviando(false);
       return setErro(error.message);
     }
+    // Só para a mensagem de WhatsApp da página do pedido (o banco não devolve dados pessoais pelo link).
+    try { sessionStorage.setItem(`pedido:${data.id}`, JSON.stringify({ nome: nome.trim(), telefone: telefone.trim(), endereco: tipo === "entrega" ? endereco.trim() : "" })); } catch {}
     gravar(`ultimo:${empresa.slug}`, { em: new Date().toISOString(), linhas } satisfies UltimoPedido);
     setLinhas([]);
     router.push(`/${empresa.slug}/pedido/${data.id}`);

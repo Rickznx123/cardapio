@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Bike, ChefHat, CircleCheck, CircleX, Clock, MessageCircle, PackageCheck, Receipt, Store } from "lucide-react";
 import { varsCor } from "@/lib/cor";
+import { SITE_URL } from "@/lib/marca";
 import { createClient } from "@/lib/supabase/client";
 import { brl, FORMAS, type PedidoPublico, STATUS, textoAdicionais } from "@/lib/tipos";
 
@@ -17,24 +18,42 @@ const ETAPAS = [
   { s: "entregue", Icone: CircleCheck },
 ] as const;
 
-function mensagemWhatsApp(p: PedidoPublico, empresa: string) {
+type DadosCliente = { nome: string; telefone: string; endereco: string };
+
+function mensagemWhatsApp(p: PedidoPublico, link: string, c: DadosCliente | null) {
+  const quando = new Date(p.created_at);
+  const fuso = { timeZone: "America/Cuiaba" } as const;
   return [
-    `*Pedido #${p.numero}* — ${empresa}`,
+    `👋 Venho de ${link}`,
+    `📅 ${quando.toLocaleDateString("pt-BR", fuso)} ⏰ ${quando.toLocaleTimeString("pt-BR", { ...fuso, hour: "2-digit", minute: "2-digit" })}`,
     "",
+    `*Pedido #${p.numero}*`,
+    `*Tipo de serviço: ${p.tipo === "entrega" ? "Delivery" : "Retirada no local"}*`,
+    "",
+    ...(c ? [`Nome: ${c.nome}`, `Telefone: ${c.telefone}`] : []),
+    ...(p.tipo === "entrega" && (c?.endereco || p.bairro_nome)
+      ? [`Endereço: ${[p.bairro_nome, c?.endereco].filter(Boolean).join(", ")}`] : []),
+    ...(c || p.tipo === "entrega" ? [""] : []),
+    "📝 *Produtos*",
     ...p.itens.flatMap((i) => [
-      `${i.quantidade}x ${i.nome} — ${brl(i.preco * i.quantidade)}`,
+      `*X${i.quantidade} ${i.nome}  ${brl(i.preco * i.quantidade)}*`,
       ...(i.ponto_carne ? [`   Ponto: ${i.ponto_carne}`] : []),
       ...(i.adicionais?.length ? [`   + ${textoAdicionais(i.adicionais)}`] : []),
-      ...(i.observacao ? [`   _${i.observacao}_`] : []),
+      ...(i.observacao ? [`   Obs: ${i.observacao}`] : []),
     ]),
     "",
     `Subtotal: ${brl(p.subtotal)}`,
-    ...(p.tipo === "entrega" ? [`Entrega (${p.bairro_nome}): ${brl(p.taxa)}`] : []),
-    ...(p.desconto > 0 ? [`Desconto${p.cupom ? ` (${p.cupom})` : ""}: −${brl(p.desconto)}`] : []),
+    ...(p.desconto > 0 ? [`Desconto${p.cupom ? ` (${p.cupom})` : ""}: -${brl(p.desconto)}`] : []),
+    ...(p.tipo === "entrega" ? [`Delivery: ${brl(p.taxa)}`] : []),
     `*Total: ${brl(p.total)}*`,
-    p.tipo === "entrega" ? "Para entrega" : "Vou retirar no local",
-    ...(p.forma_pagamento ? [`Pagamento: ${FORMAS[p.forma_pagamento]}`] : []),
+    "",
+    "💲 *Pagamento*",
+    `Estado do pagamento: ${p.pago ? "Pago" : "Não pago"}`,
+    `*Total a pagar: ${brl(p.pago ? 0 : p.total)}*`,
+    ...(p.forma_pagamento ? [`Forma: ${FORMAS[p.forma_pagamento]}`] : []),
     ...(p.troco_para != null ? [`Troco para ${brl(p.troco_para)}`] : []),
+    "",
+    "👆 Por favor, envie-nos esta mensagem agora. Assim que recebermos estaremos atendendo você.",
   ].join("\n");
 }
 
@@ -44,6 +63,11 @@ export function Pedido() {
   const { slug, id } = useParams<{ slug: string; id: string }>();
   const [p, setP] = useState<PedidoPublico | null>();
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
+  const [cliente, setCliente] = useState<DadosCliente | null>(null);
+
+  useEffect(() => {
+    try { setCliente(JSON.parse(sessionStorage.getItem(`pedido:${id}`) ?? "null")); } catch {}
+  }, [id]);
 
   useEffect(() => {
     supabase.from("empresas").select("nome, whatsapp, cor_primaria").eq("slug", slug).maybeSingle()
@@ -154,7 +178,7 @@ export function Pedido() {
       </section>
 
       {empresa?.whatsapp && (
-        <a href={`https://wa.me/${empresa.whatsapp}?text=${encodeURIComponent(mensagemWhatsApp(p, empresa.nome))}`}
+        <a href={`https://wa.me/${empresa.whatsapp}?text=${encodeURIComponent(mensagemWhatsApp(p, `${SITE_URL}/${slug}/pedido/${id}`, cliente))}`}
           target="_blank" rel="noopener noreferrer"
           className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-lg font-semibold text-white shadow-sm">
           <MessageCircle className="size-6" /> Enviar no WhatsApp
