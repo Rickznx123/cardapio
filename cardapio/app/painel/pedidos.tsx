@@ -496,6 +496,7 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
                         <li key={`${item.nome}-${n}`}>
                           {item.quantidade}x {item.nome}
                           {item.ponto_carne ? ` · Ponto: ${item.ponto_carne}` : ""}
+                          {item.adicionais?.length ? ` · + ${item.adicionais.map((a) => a.nome).join(", ")}` : ""}
                           {item.observacao ? ` · ${item.observacao}` : ""}
                         </li>
                       ))}

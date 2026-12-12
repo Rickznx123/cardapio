@@ -6,7 +6,7 @@ import { Modal } from "@/components/modal";
 import { CampoTroco, EscolhaPagamento, trocoInvalido, trocoNumero } from "@/components/pagamento";
 import { SeletorItens, useCardapio } from "@/components/seletor-itens";
 import { toast } from "@/components/toast";
-import { type LinhaCarrinho, paraRpc } from "@/lib/linhas";
+import { type LinhaCarrinho, paraRpc, precoLinha } from "@/lib/linhas";
 import { createClient } from "@/lib/supabase/client";
 import { mascaraTelefone } from "@/lib/telefone";
 import { type BairroPublico, brl, type FormaPagamento } from "@/lib/tipos";
@@ -72,9 +72,10 @@ export function NovoPedido({ empresaId, formas, fechar }: { empresaId: string; f
     setTelefone(formatado);
   }
 
-  const preco = (id: string) => cardapio?.itens.find((i) => i.id === id)?.preco ?? 0;
+  const precoAdicional = (id: string) => cardapio?.adicionais.find((a) => a.id === id)?.preco ?? 0;
+  const preco = (l: LinhaCarrinho) => precoLinha(cardapio?.itens.find((i) => i.id === l.item_id)?.preco ?? 0, l, precoAdicional);
   const qtd = linhas.reduce((s, l) => s + l.quantidade, 0);
-  const subtotal = linhas.reduce((s, l) => s + preco(l.item_id) * l.quantidade, 0);
+  const subtotal = linhas.reduce((s, l) => s + preco(l) * l.quantidade, 0);
   const bairro = tipo === "entrega" ? bairros.find((b) => b.id === bairroId) : undefined;
   const taxa = bairro?.taxa ?? 0;
   const total = subtotal + taxa;
@@ -170,7 +171,7 @@ export function NovoPedido({ empresaId, formas, fechar }: { empresaId: string; f
         </form>
       )}
       {etapa === "itens" && (cardapio ? (
-        <SeletorItens categorias={cardapio.categorias} itens={cardapio.itens} linhas={linhas} setLinhas={setLinhas} />
+        <SeletorItens categorias={cardapio.categorias} itens={cardapio.itens} adicionais={cardapio.adicionais} linhas={linhas} setLinhas={setLinhas} />
       ) : (
         <p className="p-6 text-center text-neutral-500">Carregando cardápio…</p>
       ))}

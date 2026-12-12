@@ -10,14 +10,15 @@ export type PedidoBalcao = {
   forma_pagamento: FormaPagamento | null; troco_para: number | null; pago: boolean; pago_em: string | null;
   desconto: number; cupom_id: string | null; cupons: { codigo: string } | null;
   origem: "web" | "garcom" | "balcao";
-  pedido_itens: { nome: string; preco: number; quantidade: number; observacao: string | null; ponto_carne?: string | null }[];
+  pedido_itens: { nome: string; preco: number; quantidade: number; observacao: string | null; ponto_carne?: string | null;
+    adicionais?: { nome: string; preco: number }[] | null }[];
   comandas: { mesas: { numero: number } | null } | null;
   membros: { nome: string } | null;
 };
 
 export const SELECT_PEDIDO =
   "id, numero, tipo, status, aceite_pendente, cliente_nome, cliente_telefone, endereco, bairro_nome, taxa_entrega, subtotal, total, " +
-  "observacao, impresso_em, aceito_em, created_at, comanda_id, cancelamento_motivo, forma_pagamento, troco_para, pago, pago_em, origem, desconto, cupom_id, cupons(codigo), pedido_itens(nome, preco, quantidade, observacao, ponto_carne), " +
+  "observacao, impresso_em, aceito_em, created_at, comanda_id, cancelamento_motivo, forma_pagamento, troco_para, pago, pago_em, origem, desconto, cupom_id, cupons(codigo), pedido_itens(nome, preco, quantidade, observacao, ponto_carne, adicionais), " +
   "comandas(mesas(numero)), membros(nome)";
 
 export const ORIGEM: Record<PedidoBalcao["origem"], string> = { web: "WEB", garcom: "GARÇOM", balcao: "BALCÃO" };
@@ -65,6 +66,7 @@ function itens(p: PedidoBalcao, semPrecos = false) {
       ? `<p class="t">${i.quantidade}x ${esc(i.nome)}</p>`
       : linha(`${i.quantidade}x ${esc(i.nome)}`, brl(i.preco * i.quantidade), "i")) +
       (i.ponto_carne ? `<div class="obs">PONTO: ${esc(i.ponto_carne)}</div>` : "") +
+      (i.adicionais?.length ? `<div class="obs">+ ${i.adicionais.map((a) => esc(a.nome)).join(", ")}</div>` : "") +
       (i.observacao ? `<div class="obs">» ${esc(i.observacao)}</div>` : ""))
     .join("");
 }

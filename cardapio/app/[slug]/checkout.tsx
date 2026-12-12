@@ -11,7 +11,7 @@ import { mascaraTelefone } from "@/lib/telefone";
 import { type LinhaCarrinho, paraRpc } from "@/lib/linhas";
 import { lerStatusLoja, type StatusLoja } from "@/lib/status-loja";
 import { createClient } from "@/lib/supabase/client";
-import { type BairroPublico, brl, type EmpresaPublica, type FormaPagamento, type ItemPublico } from "@/lib/tipos";
+import { type AdicionalPublico, type BairroPublico, brl, type EmpresaPublica, type FormaPagamento, type ItemPublico } from "@/lib/tipos";
 import type { UltimoPedido } from "./cardapio";
 
 const input =
@@ -21,10 +21,12 @@ const ETAPAS = ["Sacola", "Entrega", "Revisar"] as const;
 type Props = {
   empresa: EmpresaPublica; statusLoja: StatusLoja; statusErro: string;
   bairros: BairroPublico[]; linhas: LinhaCarrinho[]; porId: Map<string, ItemPublico>;
+  adicionalPorId: Map<string, AdicionalPublico>; unitario: (l: LinhaCarrinho) => number;
   subtotal: number; cupomInicial?: string | null; setLinhas: (l: LinhaCarrinho[]) => void; fechar: () => void;
 };
 
-export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, porId, subtotal, cupomInicial, setLinhas, fechar }: Props) {
+export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, porId, adicionalPorId, unitario, subtotal, cupomInicial, setLinhas, fechar }: Props) {
+  const extras = (l: LinhaCarrinho) => (l.adicionais ?? []).map((id) => adicionalPorId.get(id)?.nome).filter(Boolean).join(", ");
   const router = useRouter();
   const [etapa, setEtapa] = useState(0);
   const [tipo, setTipo] = useState<"entrega" | "retirada">(empresa.aceita_entrega ? "entrega" : "retirada");
@@ -194,7 +196,7 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
               {linhas.map((l) => (
                 <li key={l.id}>
                   <LinhaEditor linha={l} linhas={linhas} setLinhas={setLinhas}
-                    nome={porId.get(l.item_id)!.nome} preco={porId.get(l.item_id)!.preco} />
+                    nome={porId.get(l.item_id)!.nome} preco={unitario(l)} extras={extras(l)} />
                 </li>
               ))}
             </ul>
@@ -260,7 +262,8 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
                     const i = porId.get(l.item_id)!;
                     return (
                       <li key={l.id}>
-                        <div className="flex justify-between gap-2"><span>{l.quantidade}x {i.nome}</span><span>{brl(i.preco * l.quantidade)}</span></div>
+                        <div className="flex justify-between gap-2"><span>{l.quantidade}x {i.nome}</span><span>{brl(unitario(l) * l.quantidade)}</span></div>
+                        {extras(l) && <p className="font-medium text-emerald-700">+ {extras(l)}</p>}
                         {l.ponto_carne && <p className="font-medium text-rose-700">Ponto: {l.ponto_carne}</p>}
                         {l.observacao.trim() && <p className="text-neutral-500">» {l.observacao}</p>}
                       </li>
