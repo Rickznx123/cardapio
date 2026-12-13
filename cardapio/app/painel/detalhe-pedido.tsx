@@ -1,5 +1,5 @@
 import { ORIGEM, type PedidoBalcao } from "@/lib/cupom";
-import { brl, FORMAS, STATUS } from "@/lib/tipos";
+import { brl, FORMAS, STATUS, valoresItem } from "@/lib/tipos";
 
 const linha = "flex justify-between gap-3 py-1";
 const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
@@ -11,9 +11,9 @@ export function DetalhePedido({ p }: { p: PedidoBalcao }) {
       <ul className="space-y-2">
         {p.pedido_itens.map((i, n) => (
           <li key={n}>
-            <div className={linha}><span><b>{i.quantidade}x</b> {i.nome}</span><span>{brl(i.preco * i.quantidade)}</span></div>
+            <div className={linha}><span><b>{i.quantidade}x</b> {i.nome}</span><span>{brl(valoresItem(i).base)}</span></div>
             {i.ponto_carne && <p className="rounded bg-rose-100 px-2 py-0.5 text-sm font-semibold text-rose-900">Ponto: {i.ponto_carne}</p>}
-            {i.adicionais?.length ? <p className="rounded bg-emerald-100 px-2 py-0.5 text-sm font-semibold text-emerald-900">+ {i.adicionais.map((a) => a.nome).join(", ")}</p> : null}
+            {valoresItem(i).extras.map((e, k) => <p key={k} className="flex justify-between gap-2 rounded bg-emerald-100 px-2 py-0.5 text-sm font-semibold text-emerald-900"><span>{e.texto}</span><span>{brl(e.valor)}</span></p>)}
             {i.observacao && <p className="rounded bg-yellow-100 px-2 py-0.5 text-sm font-semibold text-yellow-900">» {i.observacao}</p>}
           </li>
         ))}

@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { numeroWhats, variantesWhats } from "@/lib/telefone";
-import { brl, type StatusPedido } from "@/lib/tipos";
+import { type AdicionalPedido, brl, type StatusPedido, valoresItem } from "@/lib/tipos";
 import { preencher, type TipoMensagem, variaveisEmpresa, variaveisPedido } from "@/lib/whatsapp/mensagens";
 import { CAMPOS_EMPRESA, enviar, primeiraVez, secretOk, textoAtivo } from "@/lib/whatsapp/servidor";
 
@@ -11,7 +11,7 @@ type Pedido = {
   cliente_telefone: string | null; cancelamento_motivo: string | null;
 };
 type Payload = { type: "INSERT" | "UPDATE" | "DELETE"; record: Pedido | null; old_record: Pedido | null };
-type ItemPedido = { nome: string; preco: number; quantidade: number; ponto_carne: string | null; observacao: string | null; adicionais: { nome: string }[] | null };
+type ItemPedido = { nome: string; preco: number; quantidade: number; ponto_carne: string | null; observacao: string | null; adicionais: AdicionalPedido[] | null };
 
 // Aviso a mandar para a mudança de status (só web/balcão com telefone; mesa nunca).
 function avisoDe({ type, record: p, old_record: antes }: Payload): TipoMensagem | null {
@@ -54,9 +54,10 @@ export async function POST(request: Request) {
       if (pausa?.length) return;
       const vars = { ...variaveisEmpresa(empresa, origem), ...variaveisPedido(p, empresa.slug, origem) };
       const resumoItens = tipo === "pedido_recebido"
-        ? (p.pedido_itens as ItemPedido[]).map((i) =>
-          `${i.quantidade}x ${i.nome}${i.adicionais?.length ? ` + ${i.adicionais.map((a) => a.nome).join(", ")}` : ""}${i.ponto_carne ? ` (ponto: ${i.ponto_carne})` : ""}${i.observacao ? ` — ${i.observacao}` : ""} — ${brl(i.preco * i.quantidade)}`,
-        ).concat([
+        ? (p.pedido_itens as ItemPedido[]).flatMap((i) => [
+          `${i.quantidade}x ${i.nome}${i.ponto_carne ? ` (ponto: ${i.ponto_carne})` : ""}${i.observacao ? ` — ${i.observacao}` : ""} — ${brl(valoresItem(i).base)}`,
+          ...valoresItem(i).extras.map((e) => `   ${e.texto} — ${brl(e.valor)}`),
+        ]).concat([
           "",
           `Subtotal: ${brl(p.subtotal)}`,
           ...(Number(p.desconto) > 0 ? [`Desconto: -${brl(p.desconto)}`] : []),

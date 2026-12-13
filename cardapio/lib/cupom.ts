@@ -1,4 +1,4 @@
-import { brl, FORMAS, type FormaPagamento, type StatusPedido, TODAS_FORMAS } from "./tipos.ts";
+import { brl, FORMAS, type FormaPagamento, type StatusPedido, TODAS_FORMAS, valoresItem } from "./tipos.ts";
 
 export type PedidoBalcao = {
   id: string; numero: number; tipo: "mesa" | "entrega" | "retirada"; status: StatusPedido;
@@ -64,9 +64,9 @@ function itens(p: PedidoBalcao, semPrecos = false) {
   return p.pedido_itens
     .map((i) => (semPrecos
       ? `<p class="t">${i.quantidade}x ${esc(i.nome)}</p>`
-      : linha(`${i.quantidade}x ${esc(i.nome)}`, brl(i.preco * i.quantidade), "i")) +
+      : linha(`${i.quantidade}x ${esc(i.nome)}`, brl(valoresItem(i).base), "i")) +
       (i.ponto_carne ? `<div class="obs">PONTO: ${esc(i.ponto_carne)}</div>` : "") +
-      (i.adicionais?.length ? `<div class="obs">+ ${i.adicionais.map((a) => esc(a.nome)).join(", ")}</div>` : "") +
+      (i.adicionais?.length ? `<div class="obs">${valoresItem(i).extras.map((e) => (semPrecos ? `<p>${esc(e.texto)}</p>` : linha(esc(e.texto), brl(e.valor)))).join("")}</div>` : "") +
       (i.observacao ? `<div class="obs">» ${esc(i.observacao)}</div>` : ""))
     .join("");
 }

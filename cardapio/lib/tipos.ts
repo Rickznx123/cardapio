@@ -38,7 +38,13 @@ export type ItemPublico = {
 export type AdicionalPublico = { id: string; grupo_id: string; nome: string; preco: number };
 // Retrato gravado em pedido_itens.adicionais.
 export type AdicionalPedido = { nome: string; preco: number };
-export const textoAdicionais = (a: AdicionalPedido[] | null | undefined) => (a ?? []).map((x) => x.nome).join(", ");
+// pedido_itens.preco já inclui os adicionais: separa o valor do item e o de cada adicional (a soma dá preco * quantidade).
+export function valoresItem(i: { preco: number; quantidade: number; adicionais?: AdicionalPedido[] | null }) {
+  const extras = (i.adicionais ?? []).map((a) => ({
+    texto: `+ ${i.quantidade > 1 ? `${i.quantidade}x ` : ""}${a.nome}`, valor: a.preco * i.quantidade,
+  }));
+  return { base: i.preco * i.quantidade - extras.reduce((s, e) => s + e.valor, 0), extras };
+}
 export type BairroPublico = { id: string; nome: string; taxa: number; pedido_minimo: number };
 
 // Retorno da RPC ver_pedido_publico (sem telefone/endereço).
