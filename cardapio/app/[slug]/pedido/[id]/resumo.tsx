@@ -7,7 +7,7 @@ import { Bike, ChefHat, CircleCheck, CircleX, Clock, MessageCircle, PackageCheck
 import { varsCor } from "@/lib/cor";
 import { SITE_URL } from "@/lib/marca";
 import { createPublicoClient as createClient } from "@/lib/supabase/publico";
-import { brl, FORMAS, type PedidoPublico, STATUS, textoAdicionais } from "@/lib/tipos";
+import { brl, FORMAS, type PedidoPublico, STATUS, valoresItem } from "@/lib/tipos";
 
 const supabase = createClient();
 const ETAPAS = [
@@ -36,9 +36,9 @@ function mensagemWhatsApp(p: PedidoPublico, link: string, c: DadosCliente | null
     ...(c || p.tipo === "entrega" ? [""] : []),
     "📝 *Produtos*",
     ...p.itens.flatMap((i) => [
-      `*X${i.quantidade} ${i.nome}  ${brl(i.preco * i.quantidade)}*`,
+      `*X${i.quantidade} ${i.nome}  ${brl(valoresItem(i).base)}*`,
       ...(i.ponto_carne ? [`   Ponto: ${i.ponto_carne}`] : []),
-      ...(i.adicionais?.length ? [`   + ${textoAdicionais(i.adicionais)}`] : []),
+      ...valoresItem(i).extras.map((e) => `   ${e.texto}  ${brl(e.valor)}`),
       ...(i.observacao ? [`   Obs: ${i.observacao}`] : []),
     ]),
     "",
@@ -156,9 +156,9 @@ export function Pedido() {
         <ul className="space-y-2">
           {p.itens.map((i, n) => (
             <li key={n}>
-              <div className="flex justify-between gap-2"><span>{i.quantidade}x {i.nome}</span><span>{brl(i.preco * i.quantidade)}</span></div>
+              <div className="flex justify-between gap-2"><span>{i.quantidade}x {i.nome}</span><span>{brl(valoresItem(i).base)}</span></div>
               {i.ponto_carne && <p className="text-sm font-medium text-rose-700">Ponto: {i.ponto_carne}</p>}
-              {i.adicionais?.length ? <p className="text-sm font-medium text-emerald-700">+ {textoAdicionais(i.adicionais)}</p> : null}
+              {valoresItem(i).extras.map((e, k) => <p key={k} className="flex justify-between gap-2 text-sm font-medium text-emerald-700"><span>{e.texto}</span><span>{brl(e.valor)}</span></p>)}
               {i.observacao && <p className="text-sm text-neutral-500">» {i.observacao}</p>}
             </li>
           ))}

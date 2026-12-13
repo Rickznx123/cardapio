@@ -139,7 +139,7 @@ function MesaView({ membro, mesa, comanda, voltar, atualizou }: {
                 <div className="min-w-0">
                   <p className={`text-lg ${cancelado ? "line-through" : ""}`}>{i.quantidade}x {i.nome}</p>
                   {i.ponto_carne && <p className="font-medium text-rose-700 dark:text-rose-400">Ponto: {i.ponto_carne}</p>}
-                  {i.adicionais?.length ? <p className="font-medium text-emerald-700 dark:text-emerald-400">+ {i.adicionais.map((a) => a.nome).join(", ")}</p> : null}
+                  {i.adicionais?.length ? <p className="font-medium text-emerald-700 dark:text-emerald-400">+ {i.adicionais.map((a) => `${a.nome} (${brl(a.preco)})`).join(", ")}</p> : null}
                   {i.observacao && <p className="font-medium text-rose-700 dark:text-rose-400">» {i.observacao}</p>}
                   <p className="text-xs text-neutral-500">Pedido #{i.pedidos.numero} · {STATUS[i.pedidos.status]}</p>
                 </div>
