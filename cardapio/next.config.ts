@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   },
   output: "standalone", // imagem Docker enxuta para a VPS
   cacheComponents: true,
+  // Só para a logo na prévia do link (app/[slug]/layout.tsx).
+  images: { remotePatterns: [new URL("/storage/v1/object/public/fotos/**", process.env.NEXT_PUBLIC_SUPABASE_URL)] },
   partialPrefetching: true,
   turbopack: {
     rules: {
