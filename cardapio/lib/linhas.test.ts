@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adicionarCom, paraRpc, precoLinha, type LinhaCarrinho } from "./linhas.ts";
+import { adicionarCom, mudarAdicionais, paraRpc, precoLinha, type LinhaCarrinho } from "./linhas.ts";
 
 const linha = (id: string, ponto_carne: string | null): LinhaCarrinho => ({
   id, item_id: "burger", quantidade: 1, observacao: "", ponto_carne,
@@ -36,6 +36,13 @@ test("adicionais diferentes viram linhas separadas; a mesma escolha em outra ord
   assert.equal(linhas.length, 2);
   assert.equal(linhas[0].quantidade, 2);
   assert.deepEqual(paraRpc(linhas).map((l) => l.adicionais), [["bacon", "queijo"], ["bacon"]]);
+});
+
+test("mudar adicionais altera só a linha escolhida", () => {
+  const linhas = [linha("a", null), linha("b", null)];
+  const r = mudarAdicionais(linhas, "b", ["queijo", "bacon"]);
+  assert.equal(r[0], linhas[0]);
+  assert.deepEqual(r[1].adicionais, ["bacon", "queijo"]);
 });
 
 test("preço da linha soma os adicionais; linha antiga sem adicionais vale o preço do item", () => {

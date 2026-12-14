@@ -1,33 +1,34 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { type AdicionalPublico, brl } from "@/lib/tipos";
 
-// Adicionais opcionais do item: o cliente marca quantos quiser. Botões grandes (celular).
+// Adicionais opcionais: marca quantos quiser. Lista no cardápio do cliente; grade de 2 colunas (compacto) na equipe.
 export function EscolhaAdicionais({ opcoes, valor, mudar, compacto = false }: {
   opcoes: AdicionalPublico[]; valor: string[]; mudar: (ids: string[]) => void; compacto?: boolean;
 }) {
   if (!opcoes.length) return null;
   return (
-    <fieldset className="space-y-2">
-      <legend className={`font-semibold ${compacto ? "mb-1 text-sm" : "mb-2"}`}>Adicionais <span className="font-normal text-neutral-500">(opcional)</span></legend>
-      <div className={compacto ? "flex flex-wrap gap-2" : "space-y-2"}>
-        {opcoes.map((a) => {
-          const marcado = valor.includes(a.id);
-          return (
-            <button key={a.id} type="button" role="checkbox" aria-checked={marcado}
-              onClick={() => mudar(marcado ? valor.filter((id) => id !== a.id) : [...valor, a.id])}
-              className={`flex items-center gap-3 rounded-xl border-2 text-left ${compacto ? "h-10 px-3 text-sm" : "h-12 w-full px-3"} ${
-                marcado ? "border-(--cor) bg-(--cor)/10" : "border-neutral-200 dark:border-neutral-700"}`}>
-              <span className={`flex size-5 shrink-0 items-center justify-center rounded border-2 ${marcado ? "border-(--cor) bg-(--cor) text-(--cor-texto)" : "border-neutral-400"}`}>
-                {marcado && <Check className="size-3.5" />}
-              </span>
-              <span className={compacto ? "" : "flex-1"}>{a.nome}</span>
-              <span className="text-neutral-500 dark:text-neutral-400">+ {brl(a.preco)}</span>
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+    <div role="group" aria-label="Adicionais" className={compacto ? "grid grid-cols-2 gap-2" : "divide-y divide-neutral-200"}>
+      {opcoes.map((a) => {
+        const marcado = valor.includes(a.id);
+        return (
+          <button key={a.id} type="button" role="checkbox" aria-checked={marcado}
+            onClick={() => mudar(marcado ? valor.filter((id) => id !== a.id) : [...valor, a.id])}
+            className={`flex w-full items-center gap-2 text-left ${compacto
+              ? `min-h-14 rounded-xl border px-3 py-1.5 ${marcado ? "border-(--cor) bg-(--cor)/10" : "border-neutral-300 dark:border-neutral-700"}`
+              : "min-h-16 py-2"}`}>
+            <span className="min-w-0 flex-1">
+              <span className={`block leading-tight wrap-anywhere ${compacto ? "text-sm" : ""} ${marcado ? "font-semibold" : "font-medium"}`}>{a.nome}</span>
+              <span className="block text-sm text-neutral-500 tabular-nums dark:text-neutral-400">+ {brl(a.preco)}</span>
+            </span>
+            <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full ${compacto ? "size-6" : "size-9"} ${
+              marcado ? "bg-(--cor) text-(--cor-texto)" : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"}`}>
+              {marcado ? <Check className={compacto ? "size-4" : "size-5"} /> : <Plus className={compacto ? "size-4" : "size-5"} />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

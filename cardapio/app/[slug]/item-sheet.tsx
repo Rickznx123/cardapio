@@ -26,23 +26,22 @@ export function ItemSheet({ item, adicionais = [], podePedir, adicionar, fechar 
     <dialog ref={ref} onClose={fechar} aria-labelledby="item-titulo"
       onClick={(e) => e.target === ref.current && ref.current.close()}
       className="animate-subir m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-white p-0 text-neutral-900 backdrop:bg-black/50 sm:m-auto sm:max-w-lg sm:rounded-3xl">
-      <div className="flex max-h-[92dvh] flex-col">
-        <div className="relative shrink-0">
+      <div className="relative flex max-h-[92dvh] flex-col">
+        <button onClick={() => ref.current?.close()} aria-label="Fechar"
+          className="absolute top-3 right-3 z-10 flex size-10 items-center justify-center rounded-full bg-white/90 shadow">
+          <X className="size-5" />
+        </button>
+        {/* A foto rola junto: sobra tela para os adicionais no celular. */}
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {item.foto_url ? (
             <img src={item.foto_url} alt="" className="aspect-[4/3] w-full object-cover" />
           ) : (
             <div className="h-14" />
           )}
-          <button onClick={() => ref.current?.close()} aria-label="Fechar"
-            className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-white/90 shadow">
-            <X className="size-5" />
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-3 overflow-y-auto px-5 pt-4 pb-4">
+        <div className="space-y-3 px-5 pt-4 pb-4">
           <h2 id="item-titulo" className="text-xl font-bold">{item.nome}</h2>
           {item.descricao && <p className="text-neutral-600">{item.descricao}</p>}
-          <p className="text-lg font-bold">{brl(item.preco)}</p>
+          <p className="text-lg font-bold tabular-nums" aria-live="polite">{brl(unitario)}</p>
           {podePedir && (
             <>
             {item.ponto_carne_ativo && (
@@ -68,7 +67,14 @@ export function ItemSheet({ item, adicionais = [], podePedir, adicionar, fechar 
                 </div>
               </fieldset>
             )}
-            <EscolhaAdicionais opcoes={adicionais} valor={extras} mudar={setExtras} />
+            {adicionais.length > 0 && (
+              <section>
+                <h3 className="-mx-5 bg-neutral-100 px-5 py-2.5 font-bold">Adicionais
+                  <span className="block text-sm font-normal text-neutral-600">{extras.length ? `${extras.length} escolhido${extras.length > 1 ? "s" : ""}` : "Opcional, escolha quantos quiser"}</span>
+                </h3>
+                <EscolhaAdicionais opcoes={adicionais} valor={extras} mudar={setExtras} />
+              </section>
+            )}
             <label className="block">
               <span className="mb-1 block text-sm font-medium">Alguma observação?</span>
               <textarea value={obs} onChange={(e) => setObs(e.target.value)} maxLength={140} rows={2}
@@ -77,6 +83,7 @@ export function ItemSheet({ item, adicionais = [], podePedir, adicionar, fechar 
             </label>
             </>
           )}
+        </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-3 border-t border-neutral-200 p-4 pb-[max(env(safe-area-inset-bottom),1rem)]">

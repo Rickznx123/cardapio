@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { ChevronDown, Plus, Search } from "lucide-react";
 import { EscolhaAdicionais } from "@/components/adicionais";
 import { LinhaEditor } from "@/components/linha";
 import { toast } from "@/components/toast";
-import { adicionar, adicionarCom, type LinhaCarrinho, precoLinha } from "@/lib/linhas";
+import { adicionarCom, type LinhaCarrinho, mudarAdicionais, precoLinha } from "@/lib/linhas";
 import { createClient } from "@/lib/supabase/client";
 import { type AdicionalPublico, brl, type CategoriaPublica, type ItemPublico } from "@/lib/tipos";
 
@@ -39,7 +39,7 @@ export function SeletorItens({ categorias, itens, adicionais = [], linhas, setLi
   const [categoria, setCategoria] = useState<string | null>(categorias[0]?.id ?? null);
   const [busca, setBusca] = useState("");
   const [pontos, setPontos] = useState<Record<string, string>>({});
-  const [extras, setExtras] = useState<Record<string, string[]>>({});
+  const [aberta, setAberta] = useState<string | null>(null); // linha com a lista de adicionais aberta
   const precoAdicional = (id: string) => adicionais.find((a) => a.id === id)?.preco ?? 0;
   const nomesAdicionais = (ids: string[] | undefined) =>
     (ids ?? []).map((id) => adicionais.find((a) => a.id === id)?.nome).filter(Boolean).join(", ");
@@ -77,16 +77,28 @@ export function SeletorItens({ categorias, itens, adicionais = [], linhas, setLi
           const opcoesPonto = i.ponto_carne_opcoes ?? [];
           const pontoEscolhido = pontos[i.id] ?? "";
           const opcoesExtras = i.grupo_adicional_id ? adicionais.filter((a) => a.grupo_id === i.grupo_adicional_id) : [];
-          const extrasEscolhidos = extras[i.id] ?? [];
-          const comOpcoes = i.ponto_carne_ativo || opcoesExtras.length > 0;
           const adicionarItem = () => {
-            setLinhas(adicionarCom(linhas, i.id, 1, "", pontoEscolhido || null, extrasEscolhidos));
-            setExtras((e) => ({ ...e, [i.id]: [] })); // próximo toque começa sem adicionais
+            const novas = adicionarCom(linhas, i.id, 1, "", pontoEscolhido || null);
+            setLinhas(novas);
+            const nova = novas.find((l) => !linhas.some((x) => x.id === l.id));
+            if (nova) setAberta(nova.id); // acabou de entrar: já mostra os adicionais dela
           };
           return (
             <li key={i.id} className="py-1">
+              <button type="button" onClick={adicionarItem}
+                disabled={Boolean(i.ponto_carne_ativo && i.ponto_carne_obrigatorio && !pontoEscolhido)}
+                className="flex min-h-16 w-full items-center gap-3 py-2 text-left active:bg-neutral-100 dark:active:bg-neutral-800">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-medium">{i.nome}</span>
+                  <span className="block text-neutral-500 dark:text-neutral-400">{brl(i.preco)}</span>
+                </span>
+                {n > 0 && <span className="rounded-full bg-(--cor)/15 px-2.5 py-0.5 font-bold">{n}</span>}
+                <span aria-hidden className="flex size-12 items-center justify-center rounded-full bg-(--cor) text-(--cor-texto)">
+                  <Plus className="size-6" />
+                </span>
+              </button>
               {i.ponto_carne_ativo && (
-                <label className="mb-1 block">
+                <label className="mb-2 block">
                   <span className="sr-only">Ponto da carne para {i.nome}</span>
                   <select value={pontoEscolhido} onChange={(e) => setPontos((p) => ({ ...p, [i.id]: e.target.value }))}
                     className="h-10 w-full rounded-lg border border-neutral-300 bg-transparent px-3 text-sm dark:border-neutral-700 dark:bg-neutral-900">
@@ -95,28 +107,24 @@ export function SeletorItens({ categorias, itens, adicionais = [], linhas, setLi
                   </select>
                 </label>
               )}
-              {opcoesExtras.length > 0 && (
-                <div className="mb-1">
-                  <EscolhaAdicionais compacto opcoes={opcoesExtras} valor={extrasEscolhidos}
-                    mudar={(ids) => setExtras((e) => ({ ...e, [i.id]: ids }))} />
-                </div>
-              )}
-              <button type="button" onClick={comOpcoes ? adicionarItem : () => setLinhas(adicionar(linhas, i.id))}
-                disabled={Boolean(i.ponto_carne_ativo && i.ponto_carne_obrigatorio && !pontoEscolhido)}
-                className="flex min-h-16 w-full items-center gap-3 py-2 text-left active:bg-neutral-100 dark:active:bg-neutral-800">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg font-medium">{i.nome}</span>
-                  <span className="block text-neutral-500 dark:text-neutral-400">{brl(precoLinha(i.preco, { adicionais: extrasEscolhidos }, precoAdicional))}</span>
-                </span>
-                {n > 0 && <span className="rounded-full bg-(--cor)/15 px-2.5 py-0.5 font-bold">{n}</span>}
-                <span aria-hidden className="flex size-12 items-center justify-center rounded-full bg-(--cor) text-(--cor-texto)">
-                  <Plus className="size-6" />
-                </span>
-              </button>
               {doItem.map((l) => (
                 <div key={l.id} className="mb-2 ml-2 border-l-4 border-(--cor)/30 pl-3">
                   <LinhaEditor linha={l} linhas={linhas} setLinhas={setLinhas} preco={precoLinha(i.preco, l, precoAdicional)}
-                    extras={nomesAdicionais(l.adicionais)} />
+                    extras={nomesAdicionais(l.adicionais)}>
+                    {opcoesExtras.length > 0 && (
+                      <>
+                        <button type="button" aria-expanded={aberta === l.id} onClick={() => setAberta(aberta === l.id ? null : l.id)}
+                          className="flex h-11 w-full items-center gap-2 rounded-xl bg-neutral-100 px-3 text-left text-sm font-semibold dark:bg-neutral-800">
+                          <span className="flex-1">Adicionais{l.adicionais?.length ? ` (${l.adicionais.length})` : ""}</span>
+                          <ChevronDown className={`size-5 transition-transform ${aberta === l.id ? "rotate-180" : ""}`} />
+                        </button>
+                        {aberta === l.id && (
+                          <EscolhaAdicionais compacto opcoes={opcoesExtras} valor={l.adicionais ?? []}
+                            mudar={(ids) => setLinhas(mudarAdicionais(linhas, l.id, ids))} />
+                        )}
+                      </>
+                    )}
+                  </LinhaEditor>
                 </div>
               ))}
             </li>

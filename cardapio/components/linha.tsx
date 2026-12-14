@@ -5,10 +5,10 @@ import { type LinhaCarrinho, mudarObs, mudarQtd, novaLinhaComPonto } from "@/lib
 import { brl } from "@/lib/tipos";
 
 // Uma linha do carrinho: −/+, observação e "+ adicionar com outra observação". Botões de 48px (uma mão).
-// preco = unitário já com os adicionais; extras = nomes dos adicionais escolhidos.
-export function LinhaEditor({ linha, linhas, setLinhas, nome, preco, extras }: {
+// preco = unitário já com os adicionais; extras = nomes dos adicionais escolhidos; children = escolha dos adicionais desta linha.
+export function LinhaEditor({ linha, linhas, setLinhas, nome, preco, extras, children }: {
   linha: LinhaCarrinho; linhas: LinhaCarrinho[]; setLinhas: (l: LinhaCarrinho[]) => void;
-  nome?: string; preco: number; extras?: string;
+  nome?: string; preco: number; extras?: string; children?: React.ReactNode;
 }) {
   const ultimo = linha.quantidade === 1;
   return (
@@ -18,7 +18,7 @@ export function LinhaEditor({ linha, linhas, setLinhas, nome, preco, extras }: {
           {nome && <p className="truncate font-medium">{nome}</p>}
           {linha.ponto_carne && <p className="text-sm font-medium text-rose-700 dark:text-rose-400">Ponto: {linha.ponto_carne}</p>}
           {extras && <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">+ {extras}</p>}
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">{brl(preco * linha.quantidade)}</p>
+          <p className="font-semibold tabular-nums" aria-live="polite">{brl(preco * linha.quantidade)}</p>
         </div>
         <div className="flex items-center rounded-full border border-neutral-300 dark:border-neutral-700">
           <button type="button" aria-label={ultimo ? "Remover" : "Diminuir quantidade"}
@@ -33,6 +33,7 @@ export function LinhaEditor({ linha, linhas, setLinhas, nome, preco, extras }: {
           </button>
         </div>
       </div>
+      {children}
       <input value={linha.observacao} placeholder="Observação (ex.: sem cebola)" aria-label="Observação"
         onChange={(e) => setLinhas(mudarObs(linhas, linha.id, e.target.value))} maxLength={140}
         className="h-11 w-full rounded-xl border border-neutral-300 bg-transparent px-3 text-base dark:border-neutral-700" />

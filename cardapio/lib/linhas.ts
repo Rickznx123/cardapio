@@ -13,9 +13,6 @@ export const precoLinha = (precoItem: number, linha: Pick<LinhaCarrinho, "adicio
 // crypto.randomUUID não existe fora de HTTPS (ex.: testar no celular via IP da rede).
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
 
-// Toque em "Adicionar": soma na linha sem observação do item, ou cria uma.
-export const adicionar = (linhas: LinhaCarrinho[], item_id: string) => adicionarCom(linhas, item_id, 1, "", null);
-
 // Bottom sheet: soma na linha com a mesma observação, ou cria uma.
 export function adicionarCom(
   linhas: LinhaCarrinho[], item_id: string, quantidade: number, observacao: string, ponto_carne: string | null = null,
@@ -48,6 +45,9 @@ export const mudarQtd = (linhas: LinhaCarrinho[], id: string, delta: number) =>
 
 export const mudarObs = (linhas: LinhaCarrinho[], id: string, observacao: string) =>
   linhas.map((l) => (l.id === id ? { ...l, observacao } : l));
+
+export const mudarAdicionais = (linhas: LinhaCarrinho[], id: string, adicionais: string[]) =>
+  linhas.map((l) => (l.id === id ? { ...l, adicionais: [...adicionais].sort() } : l));
 
 // Formato do p_itens das RPCs de pedido.
 export const paraRpc = (linhas: LinhaCarrinho[]) =>
