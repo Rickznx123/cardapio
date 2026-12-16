@@ -14,7 +14,7 @@ import { diaOperacional, inicioDiaOperacional } from "@/lib/horarios";
 import { imprimir } from "@/lib/impressao";
 import { createClient } from "@/lib/supabase/client";
 import { linkWhatsApp } from "@/lib/telefone";
-import { brl, FORMAS, type FormaPagamento, type StatusPedido } from "@/lib/tipos";
+import { brl, FORMAS, type FormaPagamento, rotuloDesconto, type StatusPedido } from "@/lib/tipos";
 import { AbrirCaixa, useCaixaAberto } from "./caixa-aberto";
 import { Comandas } from "./comandas";
 import { DetalhePedido } from "./detalhe-pedido";
@@ -505,7 +505,7 @@ export function Pedidos({ equipe, visivel }: { equipe: Equipe; visivel: boolean 
                     <p className="mt-3 text-sm">
                       Subtotal {brl(p.subtotal)}
                       {p.tipo === "entrega" ? ` · Entrega ${brl(p.taxa_entrega)}` : ""}
-                      {p.desconto > 0 ? ` · Cupom ${p.cupons?.codigo ?? ""} −${brl(p.desconto)}` : ""}
+                      {p.desconto > 0 ? ` · ${rotuloDesconto(p.cupons?.codigo, p.pontos_usados)} −${brl(p.desconto)}` : ""}
                       {` · Total ${brl(p.total)}`}
                       {p.forma_pagamento ? ` · ${FORMAS[p.forma_pagamento]}` : ""}
                     </p>
@@ -634,7 +634,7 @@ function LinhaPedido({ p, agora, mudarStatus, cancelar, detalhes, pagar, reimpri
       <div className="justify-self-end text-right lg:justify-self-start lg:text-left">
         <p className="text-lg font-bold tabular-nums">{brl(p.total)}</p>
         {p.desconto > 0 && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-          Cupom {p.cupons?.codigo ?? ""} · −{brl(p.desconto)}
+          {rotuloDesconto(p.cupons?.codigo, p.pontos_usados)} · −{brl(p.desconto)}
         </p>}
         <p className="flex flex-wrap items-center justify-end gap-1 text-xs lg:justify-start">
           <span className={`rounded px-1.5 py-0.5 font-bold ${p.pago ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
