@@ -7,13 +7,14 @@ import { toast } from "@/components/toast";
 import { linkWhatsApp } from "@/lib/telefone";
 import { brl } from "@/lib/tipos";
 import { createClient } from "@/lib/supabase/client";
+import { Fidelidade } from "./fidelidade";
 import { Recuperador } from "./recuperador";
 
 const supabase = createClient();
 type Cliente = {
   id: string; nome: string | null; telefone: string; endereco: string | null; bairro_id: string | null;
   primeiro_pedido: string | null; ultimo_pedido: string | null; total_pedidos: number; total_gasto: number;
-  optout_ofertas: boolean;
+  optout_ofertas: boolean; pontos: number;
 };
 type Pedido = {
   id: string; numero: number; tipo: string; status: string; created_at: string; total: number; subtotal: number;
@@ -33,7 +34,7 @@ export function Clientes({ empresaId, empresaNome }: { empresaId: string; empres
   const [selecionado, setSelecionado] = useState<Cliente | null>(null);
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [historicoCarregado, setHistoricoCarregado] = useState(false);
-  const [aba, setAba] = useState<"clientes" | "recuperador">("clientes");
+  const [aba, setAba] = useState<"clientes" | "recuperador" | "fidelidade">("clientes");
   const [carregando, setCarregando] = useState(true);
   const [agora] = useState(() => Date.now());
 
@@ -103,8 +104,8 @@ export function Clientes({ empresaId, empresaNome }: { empresaId: string; empres
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">{botaoAba("clientes", "Lista de clientes")}{botaoAba("recuperador", "Recuperador")}</div>
-      {aba === "recuperador" ? <Recuperador empresaId={empresaId} empresaNome={empresaNome} /> : (
+      <div className="flex flex-wrap gap-2">{botaoAba("clientes", "Lista de clientes")}{botaoAba("recuperador", "Recuperador")}{botaoAba("fidelidade", "Fidelidade")}</div>
+      {aba === "fidelidade" ? <Fidelidade empresaId={empresaId} /> : aba === "recuperador" ? <Recuperador empresaId={empresaId} empresaNome={empresaNome} /> : (
         <>
           <div className="flex flex-wrap items-end gap-2">
             <label className="relative min-w-48 flex-1">
@@ -135,17 +136,17 @@ export function Clientes({ empresaId, empresaNome }: { empresaId: string; empres
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-neutral-100 dark:bg-neutral-900"><tr>
                 <th className="p-3">Cliente</th><th className="p-3">Telefone</th><th className="p-3">Pedidos</th>
-                <th className="p-3">Total</th><th className="p-3">Último pedido</th>
+                <th className="p-3">Total</th><th className="p-3">Pontos</th><th className="p-3">Último pedido</th>
               </tr></thead>
               <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
                 {visiveis.map((c) => (
                   <tr key={c.id} className="cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-900" onClick={() => { setPedidos([]); setHistoricoCarregado(false); setSelecionado(c); }}>
                     <td className="p-3 font-medium">{c.nome || "Sem nome"}{c.optout_ofertas && <span className="ml-2 text-xs text-neutral-500">Sem ofertas</span>}</td>
                     <td className="p-3">{c.telefone}</td><td className="p-3">{c.total_pedidos}</td>
-                    <td className="p-3">{brl(Number(c.total_gasto))}</td><td className="p-3">{dataCurta(c.ultimo_pedido)}</td>
+                    <td className="p-3">{brl(Number(c.total_gasto))}</td><td className="p-3">{c.pontos}</td><td className="p-3">{dataCurta(c.ultimo_pedido)}</td>
                   </tr>
                 ))}
-                {!visiveis.length && <tr><td colSpan={5} className="p-8 text-center text-neutral-500">{carregando ? "Carregando clientes…" : "Nenhum cliente encontrado."}</td></tr>}
+                {!visiveis.length && <tr><td colSpan={6} className="p-8 text-center text-neutral-500">{carregando ? "Carregando clientes…" : "Nenhum cliente encontrado."}</td></tr>}
               </tbody>
             </table>
           </div>
@@ -166,6 +167,7 @@ export function Clientes({ empresaId, empresaNome }: { empresaId: string; empres
               <div><dt className="text-neutral-500">Total gasto</dt><dd className="font-semibold">{brl(Number(selecionado.total_gasto))}</dd></div>
               <div><dt className="text-neutral-500">Primeiro pedido</dt><dd>{dataCurta(selecionado.primeiro_pedido)}</dd></div>
               <div><dt className="text-neutral-500">Último pedido</dt><dd>{dataCurta(selecionado.ultimo_pedido)}</dd></div>
+              <div><dt className="text-neutral-500">Pontos</dt><dd className="font-semibold">{selecionado.pontos}</dd></div>
               {selecionado.endereco && <div className="col-span-2"><dt className="text-neutral-500">Endereço salvo</dt><dd>{selecionado.endereco}</dd></div>}
             </dl>
             <section>

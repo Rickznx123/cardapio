@@ -1,4 +1,4 @@
-import { brl, FORMAS, type FormaPagamento, type StatusPedido, TODAS_FORMAS, valoresItem } from "./tipos.ts";
+import { brl, FORMAS, rotuloDesconto, type FormaPagamento, type StatusPedido, TODAS_FORMAS, valoresItem } from "./tipos.ts";
 
 export type PedidoBalcao = {
   id: string; numero: number; tipo: "mesa" | "entrega" | "retirada"; status: StatusPedido;
@@ -8,7 +8,7 @@ export type PedidoBalcao = {
   impresso_em: string | null; aceito_em: string | null; created_at: string; comanda_id: string | null;
   cancelamento_motivo: string | null;
   forma_pagamento: FormaPagamento | null; troco_para: number | null; pago: boolean; pago_em: string | null; fiado?: boolean;
-  desconto: number; cupom_id: string | null; cupons: { codigo: string } | null;
+  desconto: number; cupom_id: string | null; cupons: { codigo: string } | null; pontos_usados?: number;
   origem: "web" | "garcom" | "balcao";
   pedido_itens: { nome: string; preco: number; quantidade: number; observacao: string | null; ponto_carne?: string | null;
     adicionais?: { nome: string; preco: number }[] | null }[];
@@ -18,7 +18,7 @@ export type PedidoBalcao = {
 
 export const SELECT_PEDIDO =
   "id, numero, tipo, status, aceite_pendente, cliente_nome, cliente_telefone, endereco, bairro_nome, taxa_entrega, subtotal, total, " +
-  "observacao, impresso_em, aceito_em, created_at, comanda_id, cancelamento_motivo, forma_pagamento, troco_para, pago, pago_em, fiado, origem, desconto, cupom_id, cupons(codigo), pedido_itens(nome, preco, quantidade, observacao, ponto_carne, adicionais), " +
+  "observacao, impresso_em, aceito_em, created_at, comanda_id, cancelamento_motivo, forma_pagamento, troco_para, pago, pago_em, fiado, origem, desconto, cupom_id, cupons(codigo), pontos_usados, pedido_itens(nome, preco, quantidade, observacao, ponto_carne, adicionais), " +
   "comandas(mesas(numero)), membros(nome)";
 
 export const ORIGEM: Record<PedidoBalcao["origem"], string> = { web: "WEB", garcom: "GARÇOM", balcao: "BALCÃO" };
@@ -97,7 +97,7 @@ export function cupomPedido(empresa: string, p: PedidoBalcao, config?: Partial<C
     (semPrecos ? "" :
       `<hr>${linha("Subtotal", brl(p.subtotal))}` +
       (p.tipo === "entrega" ? linha("Taxa entrega", brl(p.taxa_entrega)) : "") +
-      (p.desconto > 0 ? linha(`Cupom${p.cupons?.codigo ? ` (${esc(p.cupons.codigo)})` : ""}`, `-${brl(p.desconto)}`) : "") +
+      (p.desconto > 0 ? linha(esc(rotuloDesconto(p.cupons?.codigo, p.pontos_usados)), `-${brl(p.desconto)}`) : "") +
       linha("TOTAL", brl(p.total), "total") +
       pagamento(p) + fim(cfg)),
     cfg,

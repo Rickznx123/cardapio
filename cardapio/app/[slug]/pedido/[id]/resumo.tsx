@@ -7,7 +7,7 @@ import { Bike, ChefHat, CircleCheck, CircleX, Clock, MessageCircle, PackageCheck
 import { varsCor } from "@/lib/cor";
 import { SITE_URL } from "@/lib/marca";
 import { createPublicoClient as createClient } from "@/lib/supabase/publico";
-import { brl, FORMAS, type PedidoPublico, STATUS, valoresItem } from "@/lib/tipos";
+import { brl, FORMAS, type PedidoPublico, rotuloDesconto, STATUS, valoresItem } from "@/lib/tipos";
 
 const supabase = createClient();
 const ETAPAS = [
@@ -43,7 +43,7 @@ function mensagemWhatsApp(p: PedidoPublico, link: string, c: DadosCliente | null
     ]),
     "",
     `Subtotal: ${brl(p.subtotal)}`,
-    ...(p.desconto > 0 ? [`Desconto${p.cupom ? ` (${p.cupom})` : ""}: -${brl(p.desconto)}`] : []),
+    ...(p.desconto > 0 ? [`${rotuloDesconto(p.cupom, p.pontos_usados)}: -${brl(p.desconto)}`] : []),
     ...(p.tipo === "entrega" ? [`Delivery: ${brl(p.taxa)}`] : []),
     `*Total: ${brl(p.total)}*`,
     "",
@@ -166,7 +166,7 @@ export function Pedido() {
         <dl className="mt-3 space-y-1 border-t border-neutral-200 pt-3 text-neutral-600">
           <div className="flex justify-between"><dt>Subtotal</dt><dd>{brl(p.subtotal)}</dd></div>
           {p.tipo === "entrega" && <div className="flex justify-between"><dt>Entrega</dt><dd>{brl(p.taxa)}</dd></div>}
-          {p.desconto > 0 && <div className="flex justify-between text-emerald-700"><dt>Cupom {p.cupom && `(${p.cupom})`}</dt><dd>−{brl(p.desconto)}</dd></div>}
+          {p.desconto > 0 && <div className="flex justify-between text-emerald-700"><dt>{rotuloDesconto(p.cupom, p.pontos_usados)}</dt><dd>−{brl(p.desconto)}</dd></div>}
           <div className="flex justify-between text-lg font-bold text-neutral-900"><dt>Total</dt><dd>{brl(p.total)}</dd></div>
           {p.forma_pagamento && (
             <div className="flex justify-between pt-1">

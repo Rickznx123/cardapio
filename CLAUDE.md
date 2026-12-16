@@ -163,3 +163,8 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   `_adicionar_itens` valida `adicionais: [id]` de cada linha e soma o preço em `pedido_itens.preco`. Painel: Cardápio ▸ Adicionais + "Adicionais" no Editar produto.
 - `028_fiado.sql`: `pedidos.fiado` (na conta do cliente). Pagar ▸ "Pôr no fiado" (precisa de telefone); Vendas ▸ Fiado agrupa por cliente e
   "Receber" quita a conta toda num update (trigger `pedidos_caixa`: caixa aberto, entra no caixa do dia do recebimento).
+- `029_fidelidade.sql`: programa de pontos. `empresas.fidelidade_*` (ativa, pontos por R$, pontos por troca, R$ da troca), `clientes.pontos`,
+  `pedidos.pontos_usados/desconto_pontos/pontos_ganhos` (`desconto` segue sendo o total: cupom + pontos). Ganha (trigger) quando o pedido
+  web/balcão com cliente fica entregue ou pago (sem a taxa de entrega); cancelar devolve os usados e tira os ganhos. Resgate só no cardápio
+  (`criar_pedido_publico(..., p_usar_pontos)` → `_resgatar_pontos`, blocos inteiros). Checkout lê `fidelidade_cliente`. Equipe não altera as
+  colunas de pontos por update direto (trigger). Painel: Clientes ▸ Fidelidade.

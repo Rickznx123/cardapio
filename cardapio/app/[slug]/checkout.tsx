@@ -41,6 +41,8 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
   const [erro, setErro] = useState("");
   const [cupom, setCupom] = useState("");
   const [validacaoCupom, setValidacaoCupom] = useState<{ chave: string; ok: boolean; desconto?: number; erro?: string } | null>(null);
+  const [fidelidade, setFidelidade] = useState<{ telefone: string; saldo: number; pontos_resgate: number; valor_resgate: number; pontos_por_real: number } | null>(null);
+  const [usarPontos, setUsarPontos] = useState(false);
   const autoPreenchimento = useRef<{ telefone: string; nome: string | null; endereco: string | null; bairroId: string | null } | null>(null);
   const telefoneDigitos = telefone.replace(/\D/g, "");
 
@@ -51,7 +53,12 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
   const chaveValidacao = `${codigoCupom}|${subtotal}|${tipo}|${bairro?.id ?? ""}|${telefone}`;
   const validacaoAtual = validacaoCupom?.chave === chaveValidacao ? validacaoCupom : null;
   const desconto = validacaoAtual?.ok ? Math.min(Number(validacaoAtual.desconto ?? 0), subtotal) : 0;
-  const total = subtotal + taxa - desconto;
+  // Mesma conta do banco (_resgatar_pontos): blocos inteiros que cabem no saldo e no subtotal com cupom.
+  const fid = fidelidade?.telefone === telefoneDigitos ? fidelidade : null;
+  const blocos = fid ? Math.min(Math.floor(fid.saldo / fid.pontos_resgate), Math.floor((subtotal - desconto) / fid.valor_resgate)) : 0;
+  const descontoPontos = usarPontos && blocos > 0 ? blocos * fid!.valor_resgate : 0;
+  const total = subtotal + taxa - desconto - descontoPontos;
+  const pontosGanhar = fid ? Math.floor((total - taxa) * fid.pontos_por_real) : 0;
   const pagamentoPendente = etapa === 2 && (!forma || (forma === "dinheiro" && trocoInvalido(troco, total)));
 
   useEffect(() => {
@@ -66,6 +73,13 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
     if (telefoneDigitos.length < 10) return;
     let ativo = true;
     const timer = setTimeout(() => {
+      createClient().rpc("fidelidade_cliente", { p_empresa_id: empresa.id, p_telefone: telefoneDigitos })
+        .then(({ data }) => {
+          if (!ativo || !data) return;
+          const f = data as { saldo: number; pontos_resgate: number; valor_resgate: number; pontos_por_real: number };
+          setFidelidade({ telefone: telefoneDigitos, saldo: Number(f.saldo), pontos_resgate: Number(f.pontos_resgate),
+            valor_resgate: Number(f.valor_resgate), pontos_por_real: Number(f.pontos_por_real) });
+        });
       createClient().rpc("cliente_por_telefone", { p_empresa_id: empresa.id, p_telefone: telefoneDigitos })
         .then(({ data, error: erroRpc }) => {
           if (!ativo) return;
@@ -156,6 +170,7 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
       p_forma_pagamento: forma,
       p_troco_para: forma === "dinheiro" ? trocoNumero(troco) : null,
       p_cupom: cupom.trim() || null,
+      p_usar_pontos: descontoPontos > 0,
     });
     if (error) {
       setEnviando(false);
@@ -299,6 +314,20 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
                   {validacaoAtual.ok ? `Cupom aplicado: −${brl(Number(validacaoAtual.desconto ?? 0))}` : validacaoAtual.erro}
                 </p>}
               </label>
+              {fid && (
+                <section className="rounded-2xl border border-neutral-200 p-4 text-sm">
+                  <h2 className="font-semibold">Seus pontos: {fid.saldo}</h2>
+                  {blocos > 0 ? (
+                    <label className="mt-2 flex items-center gap-3">
+                      <input type="checkbox" checked={usarPontos} onChange={(e) => setUsarPontos(e.target.checked)} className="size-5 accent-(--cor)" />
+                      Usar {blocos * fid.pontos_resgate} pontos: −{brl(blocos * fid.valor_resgate)}
+                    </label>
+                  ) : (
+                    <p className="mt-1 text-neutral-600">A cada {fid.pontos_resgate} pontos você ganha {brl(fid.valor_resgate)} de desconto.</p>
+                  )}
+                  {pontosGanhar > 0 && <p className="mt-1 text-emerald-700">Este pedido vale {pontosGanhar} pontos.</p>}
+                </section>
+              )}
             </>
           )}
         </div>
@@ -309,6 +338,7 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{brl(subtotal)}</dd></div>
               {tipo === "entrega" && <div className="flex justify-between"><dt>Taxa de entrega</dt><dd>{bairro ? brl(taxa) : "—"}</dd></div>}
               {desconto > 0 && <div className="flex justify-between text-emerald-700"><dt>Desconto {validacaoCupom?.ok ? `(${cupom.trim().toUpperCase()})` : ""}</dt><dd>−{brl(desconto)}</dd></div>}
+              {descontoPontos > 0 && <div className="flex justify-between text-emerald-700"><dt>Pontos</dt><dd>−{brl(descontoPontos)}</dd></div>}
               <div className="flex justify-between pt-1 text-lg font-bold text-neutral-900"><dt>Total</dt><dd>{brl(total)}</dd></div>
             </dl>
           )}
