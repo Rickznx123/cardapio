@@ -170,3 +170,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   colunas de pontos por update direto (trigger). Painel: Clientes ▸ Fidelidade.
 - `030_aviso_pontos.sql`: tipo `pontos_disponiveis` em `bot_mensagens`. O webhook de pedidos avisa no WhatsApp quando os pontos de um pedido
   completam mais uma troca (`completouTroca`, idempotente por `pontos:{pedido}`). O cardápio mostra o saldo num selo (telefone guardado no aparelho após o pedido).
+- `031_lembrete_pontos.sql`: `clientes.ultimo_lembrete_pontos` + `lembrete_pontos_reservar`. A rotina do recuperador também lembra quem tem pontos
+  para trocar e está 7 dias sem pedir (texto `pontos_disponiveis` + SAIR; 1 por loja por rodada, 10h–20h, 15 dias por cliente, 20/dia).
