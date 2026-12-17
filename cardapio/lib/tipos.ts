@@ -4,6 +4,9 @@ export const FORMAS: Record<FormaPagamento, string> = {
 };
 
 export const brl = (n: number) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Fidelidade: o ganho deste pedido completou mais uma troca (ex.: 90 + 20 pontos com troca a cada 100)?
+export const completouTroca = (saldo: number, ganhos: number, pontosTroca: number) =>
+  ganhos > 0 && Math.floor(saldo / pontosTroca) > Math.floor((saldo - ganhos) / pontosTroca);
 // Rótulo da linha de desconto (pedidos.desconto = cupom + pontos).
 export const rotuloDesconto = (cupom: string | null | undefined, pontos: number | null | undefined) =>
   [cupom && `Cupom ${cupom}`, Number(pontos) > 0 && `${pontos} pontos`].filter(Boolean).join(" + ") || "Desconto";

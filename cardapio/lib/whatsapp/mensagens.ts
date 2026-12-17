@@ -31,11 +31,16 @@ export const TIPOS = {
     nome: "Pedido cancelado",
     padrao: "Seu pedido *#{numero_pedido}* foi cancelado. Se tiver alguma dúvida, é só responder esta mensagem.",
   },
+  pontos_disponiveis: {
+    nome: "Pontos para trocar",
+    padrao: "🎉 {cliente}, você já tem *{pontos} pontos* no *{empresa}*! Dá pra trocar por *{desconto_pontos}* de desconto no próximo pedido: {link_cardapio}",
+  },
 } as const;
 export type TipoMensagem = keyof typeof TIPOS;
 
 export const VARIAVEIS = [
   "cliente", "empresa", "link_cardapio", "numero_pedido", "total", "horarios", "tempo_entrega", "link_pedido",
+  "pontos", "desconto_pontos",
 ] as const;
 export type Variaveis = Partial<Record<(typeof VARIAVEIS)[number], string>>;
 

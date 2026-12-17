@@ -152,3 +152,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   web/balcão com cliente fica entregue ou pago (sem a taxa de entrega); cancelar devolve os usados e tira os ganhos. Resgate só no cardápio
   (`criar_pedido_publico(..., p_usar_pontos)` → `_resgatar_pontos`, blocos inteiros). Checkout lê `fidelidade_cliente`. Equipe não altera as
   colunas de pontos por update direto (trigger). Painel: Clientes ▸ Fidelidade.
+- `030_aviso_pontos.sql`: tipo `pontos_disponiveis` em `bot_mensagens`. O webhook de pedidos avisa no WhatsApp quando os pontos de um pedido
+  completam mais uma troca (`completouTroca`, idempotente por `pontos:{pedido}`). O cardápio mostra o saldo num selo (telefone guardado no aparelho após o pedido).
