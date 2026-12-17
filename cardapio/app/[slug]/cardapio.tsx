@@ -58,6 +58,10 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, adic
   const [aberto, setAberto] = useState(false);
   const [itemAberto, setItemAberto] = useState<ItemPublico | null>(null);
   const [info, setInfo] = useState(false);
+  // Selo de pontos: telefone guardado neste aparelho no último pedido (checkout).
+  const [telefoneSalvo] = useArmazenado<string | null>(`telefone:${empresa.slug}`, null);
+  const [pontos, setPontos] = useState<{ saldo: number; pontos_resgate: number; valor_resgate: number } | null>(null);
+  const [verPontos, setVerPontos] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
   const podePedir = !erroStatus && statusLoja.aberto && (empresa.aceita_entrega || empresa.aceita_retirada);
   const chaveAviso = `cupom-banner:${empresa.slug}`;
@@ -89,6 +93,15 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, adic
     const timer = window.setInterval(() => void atualizarStatus(), 60_000);
     return () => { ativo = false; window.clearInterval(timer); };
   }, [empresa.id]);
+
+  useEffect(() => {
+    if (!telefoneSalvo) return;
+    let ativo = true;
+    createClient().rpc("fidelidade_cliente", { p_empresa_id: empresa.id, p_telefone: telefoneSalvo }).then(({ data }) => {
+      if (ativo && data) setPontos({ saldo: Number(data.saldo), pontos_resgate: Number(data.pontos_resgate), valor_resgate: Number(data.valor_resgate) });
+    });
+    return () => { ativo = false; };
+  }, [empresa.id, telefoneSalvo]);
 
   useEffect(() => {
     if (avisoFechadoSessao || cupons.length < 2) return;
@@ -171,7 +184,22 @@ export function Cardapio({ empresa, categorias, itens: itensCache, bairros, adic
           )}
           {retornoCopia && <p role="status" className="sr-only">{retornoCopia}</p>}
           {erroStatus && <p role="alert" className="m-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{erroStatus}</p>}
-          <Cabecalho empresa={empresa} statusLoja={statusLoja} abrirInfo={() => setInfo(true)} />
+          <Cabecalho empresa={empresa} statusLoja={statusLoja} abrirInfo={() => setInfo(true)} selo={pontos && (
+            <div className="absolute right-2 top-2 z-[2] flex flex-col items-end gap-2">
+              <button type="button" onClick={() => setVerPontos(!verPontos)} aria-expanded={verPontos}
+                className="flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-sm font-bold shadow-md ring-1 ring-neutral-200">
+                <Star className="size-4 fill-amber-400 text-amber-500" /> {pontos.saldo} pontos
+              </button>
+              {verPontos && (
+                <p role="status" className="w-60 rounded-2xl bg-white p-3 text-sm shadow-lg ring-1 ring-neutral-200">
+                  A cada {pontos.pontos_resgate} pontos você ganha {brl(pontos.valor_resgate)} de desconto.{" "}
+                  {pontos.saldo >= pontos.pontos_resgate
+                    ? <b className="text-emerald-700">Você já pode trocar {brl(Math.floor(pontos.saldo / pontos.pontos_resgate) * pontos.valor_resgate)} no próximo pedido!</b>
+                    : `Faltam ${pontos.pontos_resgate - pontos.saldo} pontos para a próxima troca.`}
+                </p>
+              )}
+            </div>
+          )} />
           <BarraCategorias categorias={comItens} busca={busca} setBusca={setBusca} />
 
           {busca !== null && termo ? (
@@ -266,14 +294,15 @@ function textoBeneficio(cupom: CupomCardapio) {
   return `${brl(Number(cupom.valor))} de desconto`;
 }
 
-function Cabecalho({ empresa, statusLoja, abrirInfo }: {
-  empresa: EmpresaPublica; statusLoja: StatusLoja; abrirInfo: () => void;
+function Cabecalho({ empresa, statusLoja, abrirInfo, selo }: {
+  empresa: EmpresaPublica; statusLoja: StatusLoja; abrirInfo: () => void; selo?: React.ReactNode;
 }) {
   return (
     <header className="p-3 sm:p-4">
-      <div className="relative aspect-[5/2] overflow-hidden rounded-2xl sm:aspect-[4/1]"
+      <div className="relative aspect-[5/2] rounded-2xl sm:aspect-[4/1]"
         style={empresa.capa_url ? undefined : { background: "linear-gradient(135deg, var(--cor), color-mix(in srgb, var(--cor) 55%, black))" }}>
-        {empresa.capa_url && <img src={empresa.capa_url} alt="" className="size-full object-cover" />}
+        {empresa.capa_url && <img src={empresa.capa_url} alt="" className="size-full rounded-2xl object-cover" />}
+        {selo}
       </div>
       <div className="flex items-end gap-3 px-2">
         <div className="relative z-[1] -mt-10 flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-3xl font-bold text-(--cor) shadow-md ring-4 ring-white sm:size-24">

@@ -195,6 +195,7 @@ function Mensagens({ empresa, mensagens, mudou, conectado }: {
   const exemplo: Variaveis = {
     ...variaveisEmpresa(empresa, origem),
     cliente: "Maria", numero_pedido: "123", total: brl(57.9), link_pedido: `${origem}/${empresa.slug}/pedido/exemplo`,
+    pontos: "230", desconto_pontos: brl(20),
   };
   const ordem = (Object.keys(TIPOS) as TipoMensagem[]).filter((t) => mensagens.some((m) => m.tipo === t));
   const gravar = (tipo: TipoMensagem, campos: Partial<Mensagem>) =>
