@@ -1260,12 +1260,13 @@ create policy "dono apaga fotos" on storage.objects for delete to authenticated
 -- Rodar no SQL Editor do Supabase em bancos criados antes desta mudança (depois da 011).
 
 -- ---------- TELEFONE NORMALIZADO ----------
--- Só dígitos com 55 (espelha numeroWhats em lib/telefone.ts). Menos de 10 dígitos = null.
+-- Só dígitos com 55; celular sempre com o 9 depois do DDD (migration 032). Menos de 10 dígitos = null.
 create or replace function public.normalizar_telefone(p text)
 returns text
 language sql immutable set search_path = public
 as $$
-  select case when length(d) between 10 and 11 then '55' || d when length(d) >= 12 then d end
+  select regexp_replace(case when length(d) between 10 and 11 then '55' || d when length(d) >= 12 then d end,
+                        '^(55\d{2})([6-9]\d{7})$', '\19\2')
   from (select regexp_replace(coalesce(p, ''), '\D', '', 'g') as d) x;
 $$;
 

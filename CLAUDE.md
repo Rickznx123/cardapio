@@ -173,3 +173,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   completam mais uma troca (`completouTroca`, idempotente por `pontos:{pedido}`). O cardápio mostra o saldo num selo (telefone guardado no aparelho após o pedido).
 - `031_lembrete_pontos.sql`: `clientes.ultimo_lembrete_pontos` + `lembrete_pontos_reservar`. A rotina do recuperador também lembra quem tem pontos
   para trocar e está 7 dias sem pedir (texto `pontos_disponiveis` + SAIR; 1 por loja por rodada, 10h–20h, 15 dias por cliente, 20/dia).
+- `032_telefone_nono_digito.sql`: `normalizar_telefone` põe o 9 nos celulares digitados sem ele (cupom exclusivo e pontos não achavam o cliente);
+  junta os cadastros duplicados com/sem o 9 (pedidos, cupons, envios e pontos) e corrige os telefones antigos.
