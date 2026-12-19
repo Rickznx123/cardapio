@@ -136,6 +136,7 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
     aberto: statusLoja.aberto,
     // Fechada: a ausência tem controle próprio (abaixo) e não conta como saudação, senão some a boas-vindas quando abre.
     saudouRecente: statusLoja.aberto && agora.getTime() - saudouEm < janelaMs,
+    saudouHoje: agora.getTime() - saudouEm < 12 * 3_600_000,
     texto,
     iaAtiva,
     audio,
@@ -146,7 +147,7 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
     resposta = await textoAtivo(admin, empresaId, decisao.tipo);
     // Boas-vindas desligada: segue para o menu/IA como se já tivesse saudado.
     if (!resposta && decisao.tipo === "boas_vindas") {
-      decisao = decidir({ ...situacao, saudouRecente: true });
+      decisao = decidir({ ...situacao, saudouRecente: true, saudouHoje: true });
       if (decisao && decisao !== "ia") resposta = await textoAtivo(admin, empresaId, decisao.tipo);
     }
   }

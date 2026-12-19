@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decidir } from "./decidir.ts";
 
-const base = { pausado: false, aberto: true, saudouRecente: true, texto: "", iaAtiva: false };
+const base = { pausado: false, aberto: true, saudouRecente: true, saudouHoje: true, texto: "", iaAtiva: false };
 
-test("pausado pelo atendente: não responde", () => {
-  assert.equal(decidir({ ...base, pausado: true, saudouRecente: false, texto: "oi" }), null);
+test("pausado pelo atendente: só a primeira boas-vindas do dia", () => {
+  const pausado = { ...base, pausado: true, saudouRecente: false, texto: "oi" };
+  assert.equal(decidir(pausado), null);
+  assert.deepEqual(decidir({ ...pausado, saudouHoje: false }), { tipo: "boas_vindas", saudacao: true });
+  assert.equal(decidir({ ...pausado, saudouHoje: false, aberto: false }), null);
+  assert.equal(decidir({ ...pausado, saudouHoje: false, saudouRecente: true, texto: "1" }), null);
 });
 
 test("loja fechada: ausência uma vez por intervalo", () => {
