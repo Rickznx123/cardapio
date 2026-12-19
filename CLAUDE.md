@@ -124,7 +124,7 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   Regra de resposta em `lib/whatsapp/decidir.ts` (teste: `npm test`).
 - Webhooks respondem 200 e processam no `after()`. Idempotência em `whatsapp_eventos` (`msg:`/`bot:`/`pedido:`).
 - Mensagem `fromMe` que não foi o bot = atendente respondeu → pausa o bot com o contato (reação não conta).
-  Pausado, ainda sai a primeira boas-vindas em 12 h, com a loja aberta, e a confirmação do pedido (`pedido_recebido`); os outros avisos de status esperam.
+  Pausado, ainda sai a primeira boas-vindas em 12 h, com a loja aberta, e todos os avisos de status do pedido; o aviso de pontos não sai.
 - `SAIR`/`PARAR` recebido no webhook marca `clientes.optout_ofertas` e confirma a remoção.
 - O recuperador requer `CRON_SECRET` no server e um job pg_cron/pg_net no Supabase (10 min; janela padrão 10:00–20:00 `America/Cuiaba`).
 
