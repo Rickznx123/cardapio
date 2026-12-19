@@ -15,7 +15,7 @@ type Msg = {
   key: Key; pushName?: string; messageTimestamp?: number | string;
   message?: {
     conversation?: string; extendedTextMessage?: { text?: string }; imageMessage?: { caption?: string };
-    audioMessage?: { mimetype?: string };
+    audioMessage?: { mimetype?: string }; reactionMessage?: object; protocolMessage?: object;
   };
 };
 type Conexao = { empresa_id: string; instancia: string };
@@ -36,8 +36,9 @@ export async function POST(request: Request) {
 
 async function processar(corpo: { event?: string; instance: string; data?: unknown }, origem: string) {
   const admin = createAdminClient();
-  const { data: conexao } = await admin.from("whatsapp_conexoes").select("empresa_id, instancia")
+  const { data: conexao, error } = await admin.from("whatsapp_conexoes").select("empresa_id, instancia")
     .eq("instancia", corpo.instance).maybeSingle();
+  if (error) throw new Error(`Ler conexão do WhatsApp: ${error.message}`);
   if (!conexao) return;
   const evento = String(corpo.event ?? "").toLowerCase().replace(/_/g, ".");
 
@@ -62,6 +63,8 @@ async function processar(corpo: { event?: string; instance: string; data?: unkno
 async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem: string) {
   const jid = m.key.remoteJid ?? "";
   if (!jid || jid.endsWith("@g.us") || jid.endsWith("@broadcast") || jid.endsWith("@newsletter")) return;
+  // Reação (👍), edição e apagar não são conversa: não pausam o bot nem contam como mensagem do cliente.
+  if (m.message?.reactionMessage || m.message?.protocolMessage) return;
   // Mensagens antigas (sincronização ao conectar, reentrega atrasada): ignora.
   if (Number(m.messageTimestamp) && Number(m.messageTimestamp) < Date.now() / 1000 - 300) return;
   if (!(await primeiraVez(admin, `msg:${m.key.id}`))) return;
@@ -106,9 +109,13 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
     return;
   }
 
-  const { data: empresa } = await admin.from("empresas").select(CAMPOS_EMPRESA).eq("id", empresaId).single();
+  const [{ data: empresa, error: erroEmpresa }, { data: liberada, error: erroLiberada }] = await Promise.all([
+    admin.from("empresas").select(CAMPOS_EMPRESA).eq("id", empresaId).single(),
+    admin.rpc("empresa_liberada", { p_empresa: empresaId }),
+  ]);
+  if (erroEmpresa || erroLiberada) throw new Error(`Ler empresa para o WhatsApp: ${(erroEmpresa ?? erroLiberada)!.message}`);
   // Empresa desativada ou teste vencido: bot fica quieto.
-  if (!empresa || !(await admin.rpc("empresa_liberada", { p_empresa: empresaId })).data) return;
+  if (!liberada) return;
   const { data: statusDados, error: erroStatus } = await admin.rpc("status_loja", { p_empresa_id: empresaId });
   if (erroStatus) throw new Error("Não foi possível consultar o horário da loja para o WhatsApp.", { cause: erroStatus });
   const statusLoja = lerStatusLoja(statusDados);
@@ -164,6 +171,12 @@ async function mensagem(admin: SupabaseClient, conexao: Conexao, m: Msg, origem:
     if (error) throw new Error(`Não foi possível reivindicar a saudação: ${error.message}`);
     if (!reivindicou?.length) return;
   }
-  if (resposta) await enviar(admin, conexao.instancia, telefone, resposta);
+  try {
+    if (resposta) await enviar(admin, conexao.instancia, telefone, resposta);
+  } catch (e) {
+    // Não chegou no cliente: devolve a saudação para a próxima mensagem dele receber a boas-vindas.
+    if (saudou) await salvarConversa({ ultima_saudacao: conversa?.ultima_saudacao ?? null });
+    throw e;
+  }
   await salvarConversa({ ultimo_contato: agora.toISOString(), ...(saudou ? { ultima_saudacao: agora.toISOString() } : {}) });
 }

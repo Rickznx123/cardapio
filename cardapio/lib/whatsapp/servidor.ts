@@ -43,7 +43,8 @@ export async function foiDoBot(admin: SupabaseClient, id: string) {
 }
 
 export async function textoAtivo(admin: SupabaseClient, empresaId: string, tipo: TipoMensagem) {
-  const { data } = await admin.from("bot_mensagens").select("texto").eq("empresa_id", empresaId).eq("tipo", tipo).eq("ativo", true).maybeSingle();
+  const { data, error } = await admin.from("bot_mensagens").select("texto").eq("empresa_id", empresaId).eq("tipo", tipo).eq("ativo", true).maybeSingle();
+  if (error) throw new Error(`Ler mensagem ${tipo}: ${error.message}`); // senão parece "mensagem desligada"
   return data?.texto as string | undefined;
 }
 
