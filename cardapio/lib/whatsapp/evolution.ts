@@ -7,6 +7,7 @@ async function evo<T>(caminho: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: { apikey: process.env.EVOLUTION_API_KEY!, "Content-Type": "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
   });
   const corpo = await r.json().catch(() => null);
   if (!r.ok) throw new Error(`Evolution ${r.status}: ${JSON.stringify(corpo)?.slice(0, 300)}`);
@@ -56,9 +57,15 @@ export async function desconectar(nome: string) {
 
 // `numero`: só dígitos com DDI (5566999999999) ou um JID completo. Devolve o id da mensagem enviada.
 export async function enviarTexto(nome: string, numero: string, texto: string) {
-  const r = await evo<{ key?: { id?: string } }>(`/message/sendText/${nome}`, {
+  const tentar = () => evo<{ key?: { id?: string } }>(`/message/sendText/${nome}`, {
     method: "POST",
     body: JSON.stringify({ number: numero, text: texto }),
+  });
+  const r = await tentar().catch(async (e: Error) => {
+    // Só repete se a Evolution respondeu com erro (não enviou). Sem resposta, pode ter enviado: repetir duplicaria.
+    if (!e.message.startsWith("Evolution ")) throw e;
+    await new Promise((ok) => setTimeout(ok, 3000));
+    return tentar();
   });
   return r.key?.id ?? null;
 }
