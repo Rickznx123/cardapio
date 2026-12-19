@@ -96,9 +96,10 @@ async function avisarStatus({ id, empresa_id, status }: Pedido, tipo: TipoMensag
   ]);
   if (!p || !empresa || !(await admin.rpc("empresa_liberada", { p_empresa: empresa_id })).data) return;
   // Atendente conversando com o cliente (pausa do bot): o aviso automático não interrompe.
+  // Menos a confirmação: pedido manual nasce dessa conversa, e o cliente precisa receber a comanda.
   const { data: pausa } = await admin.from("bot_conversas").select("telefone").eq("empresa_id", empresa_id)
     .in("telefone", variantesWhats(numeroWhats(p.cliente_telefone)!)).gt("pausado_ate", new Date().toISOString()).limit(1);
-  if (pausa?.length) return;
+  if (pausa?.length && tipo !== "pedido_recebido") return;
   const vars = { ...variaveisEmpresa(empresa, origem), ...variaveisPedido(p, empresa.slug, origem) };
   const resumoItens = tipo === "pedido_recebido"
     ? (p.pedido_itens as ItemPedido[]).flatMap((i) => [
