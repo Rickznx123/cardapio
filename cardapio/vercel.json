@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "deploy-vps-teste": false
+      "deploy-vps-teste": false,
+      "producao": false
     }
   }
 }

@@ -1,11 +1,21 @@
 name: Deploy VPS
 on:
   push:
-    branches: [main, deploy-vps-teste] # deploy-vps-teste: só VPS (a Vercel ignora a branch, cardapio/vercel.json)
+    branches: [main, deploy-vps-teste, producao] # deploy-vps-teste e producao: só VPS (a Vercel ignora, cardapio/vercel.json)
     paths: ["cardapio/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
+    inputs:
+      alvo:
+        description: "teste (cardapio-teste) ou producao (container cardapio-prod, domínio oficial)"
+        type: choice
+        options: [teste, producao]
+        default: teste
 
 concurrency: deploy-vps
+
+env:
+  # Branch "producao" (ou "Run workflow" com alvo = producao) publica o container cardapio-prod; o resto, o teste.
+  ALVO: ${{ (github.ref_name == 'producao' || inputs.alvo == 'producao') && 'producao' || 'teste' }}
 
 jobs:
   deploy:
@@ -16,7 +26,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: cardapio
-          tags: cardapio:latest
+          tags: ${{ env.ALVO == 'producao' && 'cardapio-prod:latest' || 'cardapio:latest' }}
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -24,7 +34,7 @@ jobs:
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
-            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_SITE_URL=${{ env.ALVO != 'producao' && vars.NEXT_PUBLIC_SITE_URL || '' }}
       - name: Envia para a VPS
         env:
           KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -33,4 +43,5 @@ jobs:
         run: |
           mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
-          docker save cardapio:latest | gzip | ssh -i ~/.ssh/deploy "root@$HOST"
+          IMG=cardapio; [ "$ALVO" = producao ] && IMG=cardapio-prod
+          docker save "$IMG:latest" | gzip | ssh -i ~/.ssh/deploy "root@$HOST" "$ALVO"
