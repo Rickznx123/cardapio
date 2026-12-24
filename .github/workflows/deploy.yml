@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, deploy-vps-teste, producao] # deploy-vps-teste e producao: só VPS (a Vercel ignora, cardapio/vercel.json)
     paths: ["cardapio/**", ".github/workflows/deploy.yml"]
+    # Branch criada num commit que já existe não dispara (nenhum arquivo mudou): publique um commit novo nela.
   workflow_dispatch:
     inputs:
       alvo:
