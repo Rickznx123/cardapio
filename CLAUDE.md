@@ -98,6 +98,9 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
 - Impressão em iframe oculto (`lib/impressao.ts`, sandbox sem scripts), uma por vez.
 - O cupom traz forma de pagamento, troco ("levar de troco") e PAGO em destaque (não pago: só a forma, sem aviso).
 - Produção: Chrome com `--kiosk-printing` (ver Configurações ▸ Impressoras e tickets). Em dev, testar com "Salvar como PDF".
+- Celular: "Onde imprimir neste aparelho" (localStorage `impressao:modo`): `bluetooth` = Web Bluetooth direto (Chrome Android, térmica BLE,
+  `lib/bluetooth.ts`, mantém a tela ligada) ou `rawbt` = intent para o app RawBT (Bluetooth comum; sem toque do usuário o Chrome pode barrar).
+  Nos dois o HTML do cupom vira ESC/POS em `lib/escpos.ts` (sem acentos; 32/48 colunas). Todo `imprimir(html)` segue o modo.
 
 ## Plano de build
 - **Dia 1:** setup, auth, layout, admin completo (CRUDs + upload de fotos)
@@ -159,3 +162,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   para trocar e está 7 dias sem pedir (texto `pontos_disponiveis` + SAIR; 1 por loja por rodada, 10h–20h, 15 dias por cliente, 20/dia).
 - `032_telefone_nono_digito.sql`: `normalizar_telefone` põe o 9 nos celulares digitados sem ele (cupom exclusivo e pontos não achavam o cliente);
   junta os cadastros duplicados com/sem o 9 (pedidos, cupons, envios e pontos) e corrige os telefones antigos.
+- `033_cupom_vale_o_dia.sql`: cupom do recuperador vale até 23:59:59 (`America/Cuiaba`) do dia SEGUINTE ao que a mensagem mostra (1 dia de folga sem avisar;
+  a rota anuncia validade − 1 dia), não mais até a hora do envio; estende os já enviados e não usados (inclusive os vencidos ontem e hoje). Rodar uma vez só.
