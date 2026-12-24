@@ -45,4 +45,11 @@ jobs:
           mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           IMG=cardapio; [ "$ALVO" = producao ] && IMG=cardapio-prod
-          docker save "$IMG:latest" | gzip | ssh -i ~/.ssh/deploy "root@$HOST" "$ALVO"
+          docker save "$IMG:latest" | gzip > /tmp/imagem.tgz
+          # 255 = o ssh não conectou (rede do runner até a VPS): tenta de novo. Outro código = o deploy.sh falhou: para.
+          for tentativa in 1 2 3; do
+            st=0; ssh -i ~/.ssh/deploy -o ConnectTimeout=30 -o ServerAliveInterval=15 "root@$HOST" "$ALVO" < /tmp/imagem.tgz || st=$?
+            [ "$st" -ne 255 ] && exit "$st"
+            echo "::warning::ssh falhou (tentativa $tentativa de 3)"; sleep 20
+          done
+          exit 255
