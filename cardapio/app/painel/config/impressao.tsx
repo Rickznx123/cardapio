@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Printer } from "lucide-react";
+import { Bluetooth, Printer } from "lucide-react";
 import { toast } from "@/components/toast";
 import { useArmazenado } from "@/lib/armazenado";
 import { type ConfigImpressao, configImpressao, cuponsPedido, type PedidoBalcao } from "@/lib/cupom";
-import { imprimir } from "@/lib/impressao";
+import { escolherImpressora, nomeImpressora, temBluetooth } from "@/lib/bluetooth";
+import { CHAVE_MODO, imprimir, type ModoImpressao } from "@/lib/impressao";
 import type { Empresa } from "../configuracoes";
 import { botao, botaoSec, card, input, rotulo, supabase } from "../ui";
 import { Endereco } from "./endereco";
@@ -35,6 +36,9 @@ export function Impressao({ empresa, mudou }: { empresa: Empresa; mudou: (e: Emp
   const [salvando, setSalvando] = useState(false);
   const [auto, setAuto] = useArmazenado("balcao:impressao-automatica", true);
   const [pedido] = useState(exemplo);
+  const [modo, setModo] = useArmazenado<ModoImpressao>(CHAVE_MODO, "navegador");
+  const [impressora, setImpressora] = useState(nomeImpressora);
+  const [conectando, setConectando] = useState(false);
   const vias = cuponsPedido(empresa.nome, pedido, cfg);
   const alterado = JSON.stringify(cfg) !== JSON.stringify(configImpressao(empresa.config_impressao));
 
@@ -47,10 +51,55 @@ export function Impressao({ empresa, mudou }: { empresa: Empresa; mudou: (e: Emp
     toast.salvo("Configuração de impressão salva");
   }
 
+  async function conectar() {
+    setConectando(true);
+    try {
+      setImpressora(await escolherImpressora());
+      if (cfg.largura !== 58) toast.ok("Conectada. Mini impressora de celular costuma ser 58 mm: confira a largura do papel abaixo");
+      else toast.ok("Impressora conectada");
+    } catch (e) {
+      // Fechar a lista sem escolher também cai aqui (NotFoundError): não é erro para avisar.
+      if (!(e instanceof Error && e.name === "NotFoundError")) toast.erro(e instanceof Error ? e.message : String(e));
+    } finally { setConectando(false); }
+  }
+
   const mudar = (campos: Partial<ConfigImpressao>) => setCfg((c) => ({ ...c, ...campos }));
 
   return (
     <div className="space-y-4">
+      <section className={`${card} space-y-3`}>
+        <label className="block"><span className="block font-medium">Onde imprimir neste aparelho</span>
+          <select value={modo} onChange={(e) => setModo(e.target.value as ModoImpressao)} className={`${input} mt-1 dark:bg-neutral-950`}>
+            <option value="navegador">Impressora do computador (USB ou rede)</option>
+            <option value="bluetooth">Impressora Bluetooth do celular (direto)</option>
+            <option value="rawbt">Impressora do celular pelo app RawBT</option>
+          </select>
+        </label>
+        {modo === "bluetooth" && (temBluetooth() ? (
+          <div className="space-y-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <button onClick={conectar} disabled={conectando} className={`${botaoSec} h-11`}>
+                <Bluetooth className="size-4" /> {conectando ? "Conectando…" : impressora ? "Trocar impressora" : "Conectar impressora"}
+              </button>
+              <span className="text-neutral-500">{impressora ? `Conectada: ${impressora}` : "Nenhuma conectada"}</span>
+            </div>
+            <p className="text-neutral-500">
+              Ligue a impressora e o Bluetooth do celular, toque em Conectar e escolha a impressora na lista. Se ela não aparecer,
+              use a opção do app RawBT. Com o painel aberto a tela fica ligada: se o celular bloquear, pode ser preciso conectar de novo.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-rose-600">Este navegador não tem Bluetooth. No Android, abra o painel pelo Google Chrome.</p>
+        ))}
+        {modo === "rawbt" && (
+          <p className="text-sm text-neutral-500">
+            Instale o <b>RawBT</b> na Play Store, pareie a impressora no Bluetooth do celular e escolha ela dentro do app. O painel manda
+            cada cupom para o RawBT. Pedidos que saem depois de um toque seu (aceitar, reimprimir) imprimem na hora; os que chegam sozinhos
+            podem precisar do botão de imprimir no pedido.
+          </p>
+        )}
+      </section>
+
       <section className={`${card} space-y-3`}>
         <label className="flex cursor-pointer items-center justify-between gap-3">
           <span><span className="block font-medium">Impressão automática neste aparelho</span>
