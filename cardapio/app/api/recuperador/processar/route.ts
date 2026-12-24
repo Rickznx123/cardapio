@@ -81,7 +81,8 @@ export async function POST(request: Request) {
       }
       const reserva = data as Reserva;
       if (!reserva) continue;
-      const validade = new Date(reserva.validade).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" });
+      // O cupom vale 1 dia a mais que o anunciado (recuperador_reservar): anuncia o dia anterior para manter a urgência.
+      const validade = new Date(Date.parse(reserva.validade) - 86_400_000).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" });
       const texto = montarMensagem(config.mensagem || "Oi, {cliente}! Temos {oferta} para você no {empresa}. Use {cupom} até {validade}: {link_cardapio}", {
         cliente: reserva.nome || "tudo bem",
         empresa: empresa.nome,

@@ -1793,7 +1793,8 @@ begin
     return null;
   end if;
 
-  v_validade := now() + make_interval(days => v_cfg.validade_dias);
+  -- Vale até o fim do dia SEGUINTE ao que a mensagem mostra (folga sem avisar; a rota mostra validade - 1 dia).
+  v_validade := (((now() at time zone 'America/Cuiaba')::date + v_cfg.validade_dias + 2)::timestamp at time zone 'America/Cuiaba') - interval '1 second';
   loop
     v_codigo := 'VOLTA' || upper(substr(md5(gen_random_uuid()::text), 1, 5));
     begin
