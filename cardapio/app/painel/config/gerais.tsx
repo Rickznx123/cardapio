@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Copy, Plus, Trash2 } from "lucide-react";
 import { toast } from "@/components/toast";
 import { type Dia, DIAS, erroHorarios, type Horarios, MAX_TURNOS, type Turno, viraDia } from "@/lib/horarios";
@@ -21,6 +21,12 @@ export function Gerais({ empresa, mudou }: { empresa: Empresa; mudou: (e: Empres
   const mudarTurnos = (d: Dia, f: (t: Turno[]) => Turno[]) => setHorarios((h) => ({ ...h, [d]: f(h[d] ?? []) }));
   const mudarTurno = (d: Dia, i: number, campos: Partial<Turno>) =>
     mudarTurnos(d, (ts) => ts.map((t, j) => (j === i ? { ...t, ...campos } : t)));
+  // Fechar guarda os turnos do dia: desmarcar "Fechado" (antes de salvar) devolve o que estava.
+  const guardados = useRef<Horarios>({});
+  function alternarFechado(d: Dia, fechar: boolean) {
+    if (fechar) guardados.current[d] = horarios[d];
+    mudarTurnos(d, () => (fechar ? [] : guardados.current[d]?.length ? guardados.current[d]! : [PRIMEIRO]));
+  }
 
   function copiarParaTodos(d: Dia, nome: string) {
     if (!confirm(`Copiar os horários de ${nome} para todos os dias?`)) return;
@@ -85,9 +91,16 @@ export function Gerais({ empresa, mudou }: { empresa: Empresa; mudou: (e: Empres
             const turnos = horarios[d] ?? [];
             return (
               <li key={d} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3">
-                <span className="w-24 pt-2.5 font-medium">{nome}</span>
+                <div className="w-24 space-y-1 pt-2.5">
+                  <span className="block font-medium">{nome}</span>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-sm text-neutral-500">
+                    <input type="checkbox" checked={turnos.length === 0} onChange={(e) => alternarFechado(d, e.target.checked)}
+                      aria-label={`${nome} fechado`} className="size-4 accent-rose-600" />
+                    Fechado
+                  </label>
+                </div>
                 <div className="min-w-0 flex-1 space-y-2">
-                  {turnos.length === 0 && <p className="pt-2.5 text-sm text-neutral-500">Fechado</p>}
+                  {turnos.length === 0 && <p className="pt-2.5 text-sm text-neutral-500">Não abre neste dia</p>}
                   {turnos.map((t, i) => (
                     <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
                       <input type="time" value={t.abre} onChange={(e) => mudarTurno(d, i, { abre: e.target.value })}
@@ -105,7 +118,7 @@ export function Gerais({ empresa, mudou }: { empresa: Empresa; mudou: (e: Empres
                     </div>
                   ))}
                   <div className="flex flex-wrap gap-2">
-                    {turnos.length < MAX_TURNOS && (
+                    {turnos.length > 0 && turnos.length < MAX_TURNOS && (
                       <button type="button" onClick={() => mudarTurnos(d, (ts) => [...ts, ts.length ? OUTRO : PRIMEIRO])} className={botaoSec}>
                         <Plus className="size-4" /> turno
                       </button>
