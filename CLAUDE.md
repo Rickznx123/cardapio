@@ -7,7 +7,8 @@ Interface 100% em português (pt-BR), valores em R$.
 - Next.js (App Router) + TypeScript + Tailwind
 - Supabase: Postgres, Auth, Storage (bucket `fotos`), Realtime
 - `@supabase/ssr` para auth no server
-- Deploy: Vercel e VPS (Docker + Caddy; `.github/workflows/deploy.yml` → `deploy/vps.sh`, instalado em `/opt/cardapio/deploy.sh`).
+- Deploy: só VPS desde 25/12/2026 (Docker + Caddy; `.github/workflows/deploy.yml` → `deploy/vps.sh`, instalado em `/opt/cardapio/deploy.sh`).
+  Branch `deploy-vps-teste` → teste (`cardapio`), `producao` → produção (`cardapio-prod`); a Vercel está desativada. Passo a passo e rollback: `deploy/PUBLICAR.md`.
   Domínio vem de `NEXT_PUBLIC_SITE_URL` no build (variável do GitHub; vazio = produção, `lib/marca.ts`).
   Fora da produção, conectar/desconectar WhatsApp só para as empresas em `WHATSAPP_EMPRESAS_TESTE` (ids separados por vírgula).
 - Banco já definido em `schema.sql` (fonte da verdade — não alterar sem pedir).
