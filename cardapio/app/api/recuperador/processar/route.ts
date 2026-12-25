@@ -6,6 +6,7 @@ import { FIM_OFERTA, montarMensagem, textoOferta, type ConfigRecuperador, type O
 import { numeroWhats, variantesWhats } from "@/lib/telefone";
 import { brl } from "@/lib/tipos";
 import { preencher, variaveisEmpresa } from "@/lib/whatsapp/mensagens";
+import { numeroInexistente } from "@/lib/whatsapp/evolution";
 import { CAMPOS_EMPRESA, enviar, textoAtivo } from "@/lib/whatsapp/servidor";
 import { SITE_URL } from "@/lib/marca";
 
@@ -102,10 +103,12 @@ export async function POST(request: Request) {
         enviados++;
       } catch (e) {
         falhas++;
-        const mensagem = e instanceof Error ? e.message.slice(0, 500) : "Falha desconhecida no envio";
+        const inexistente = numeroInexistente(e);
+        const mensagem = inexistente ? "Número sem WhatsApp" : e instanceof Error ? e.message.slice(0, 500) : "Falha desconhecida no envio";
         const { error: erroAtualizacao } = await admin.from("recuperador_envios")
           .update({ status: "falhou", erro: mensagem }).eq("id", reserva.envio_id);
         if (erroAtualizacao) console.error("recuperador marcar falha:", erroAtualizacao);
+        if (inexistente) continue; // só este cliente: segue para o próximo
         console.error("recuperador envio:", e);
         Sentry.captureException(e, { tags: { rota: "recuperador-processar" } });
         break; // sessão caída falha todos: não gasta a vez dos próximos clientes nesta rodada
@@ -155,7 +158,9 @@ async function lembretesPontos(admin: ReturnType<typeof createAdminClient>, erro
           await enviar(admin, (empresa.whatsapp_conexoes as unknown as { instancia: string }).instancia, numero, `${mensagem}\n\n${FIM_OFERTA}`);
           enviados++;
         } catch (e) {
-          // Não enviou: libera o cliente para a próxima rodada em vez de esperar 15 dias.
+          // Número sem WhatsApp: fica com a reserva (15 dias) para não travar a fila da loja; a próxima rodada pega outro cliente.
+          if (numeroInexistente(e)) { console.warn("lembrete de pontos: número sem WhatsApp", c.cliente_id); continue; }
+          // Outra falha (sessão caída): libera o cliente para a próxima rodada em vez de esperar 15 dias.
           await admin.from("clientes").update({ ultimo_lembrete_pontos: null }).eq("id", c.cliente_id);
           throw e;
         }

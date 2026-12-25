@@ -56,6 +56,9 @@ export async function desconectar(nome: string) {
 }
 
 // `numero`: só dígitos com DDI (5566999999999) ou um JID completo. Devolve o id da mensagem enviada.
+// O número não tem WhatsApp: erro permanente (repetir não adianta), diferente de sessão caída.
+export const numeroInexistente = (e: unknown) => e instanceof Error && /^Evolution 400:.*"exists":\s*false/.test(e.message);
+
 export async function enviarTexto(nome: string, numero: string, texto: string) {
   const tentar = () => evo<{ key?: { id?: string } }>(`/message/sendText/${nome}`, {
     method: "POST",
@@ -63,7 +66,7 @@ export async function enviarTexto(nome: string, numero: string, texto: string) {
   });
   const r = await tentar().catch(async (e: Error) => {
     // Só repete se a Evolution respondeu com erro (não enviou). Sem resposta, pode ter enviado: repetir duplicaria.
-    if (!e.message.startsWith("Evolution ")) throw e;
+    if (!e.message.startsWith("Evolution ") || numeroInexistente(e)) throw e;
     await new Promise((ok) => setTimeout(ok, 3000));
     return tentar();
   });
