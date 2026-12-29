@@ -64,6 +64,9 @@ export function Impressao({ empresa, mudou }: { empresa: Empresa; mudou: (e: Emp
   }
 
   const mudar = (campos: Partial<ConfigImpressao>) => setCfg((c) => ({ ...c, ...campos }));
+  // iPhone/iPad (o iPadOS se diz Mac): sem Web Bluetooth e sem RawBT em nenhum navegador.
+  const ios = typeof navigator !== "undefined"
+    && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
   return (
     <div className="space-y-4">
@@ -75,7 +78,13 @@ export function Impressao({ empresa, mudou }: { empresa: Empresa; mudou: (e: Emp
             <option value="rawbt">Impressora do celular pelo app RawBT</option>
           </select>
         </label>
-        {modo === "bluetooth" && (temBluetooth() ? (
+        {ios && modo !== "navegador" ? (
+          <p className="text-sm text-rose-600">
+            No iPhone não dá para imprimir direto na impressora Bluetooth (a Apple não libera isso para sites, e o RawBT só existe no
+            Android). Use um computador ou celular Android no balcão com o painel aberto e a impressão automática ligada: ele imprime
+            os pedidos que você aceitar aqui. Ou, se a impressora tiver AirPrint (Wi-Fi), escolha &ldquo;Impressora do computador&rdquo;.
+          </p>
+        ) : modo === "bluetooth" && (temBluetooth() ? (
           <div className="space-y-2 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={conectar} disabled={conectando} className={`${botaoSec} h-11`}>
@@ -91,7 +100,7 @@ export function Impressao({ empresa, mudou }: { empresa: Empresa; mudou: (e: Emp
         ) : (
           <p className="text-sm text-rose-600">Este navegador não tem Bluetooth. No Android, abra o painel pelo Google Chrome.</p>
         ))}
-        {modo === "rawbt" && (
+        {!ios && modo === "rawbt" && (
           <p className="text-sm text-neutral-500">
             Instale o <b>RawBT</b> na Play Store, pareie a impressora no Bluetooth do celular e escolha ela dentro do app. O painel manda
             cada cupom para o RawBT. Pedidos que saem depois de um toque seu (aceitar, reimprimir) imprimem na hora; os que chegam sozinhos
