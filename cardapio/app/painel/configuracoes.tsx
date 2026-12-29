@@ -14,7 +14,7 @@ export type Empresa = {
   whatsapp: string | null; endereco: string | null;
   capa_url: string | null; descricao: string | null; horario_texto: string | null;
   aceita_entrega: boolean; aceita_retirada: boolean; ativo: boolean;
-  formas_pagamento: FormaPagamento[];
+  formas_pagamento: FormaPagamento[]; pix_chave: string | null;
   tempo_entrega_min: number | null; tempo_entrega_max: number | null; tempo_retirada: number | null;
   horarios: Horarios | null; config_impressao: ConfigImpressao;
   virada_dia: string; // "05:00:00": fim do dia de trabalho (dia operacional)

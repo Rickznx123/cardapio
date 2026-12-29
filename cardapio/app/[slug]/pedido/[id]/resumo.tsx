@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Bike, ChefHat, CircleCheck, CircleX, Clock, MessageCircle, PackageCheck, Receipt, Store } from "lucide-react";
+import { ChavePix } from "@/components/pagamento";
 import { varsCor } from "@/lib/cor";
 import { SITE_URL } from "@/lib/marca";
 import { createPublicoClient as createClient } from "@/lib/supabase/publico";
@@ -57,7 +58,7 @@ function mensagemWhatsApp(p: PedidoPublico, link: string, c: DadosCliente | null
   ].join("\n");
 }
 
-type Empresa = { nome: string; whatsapp: string | null; cor_primaria: string | null };
+type Empresa = { nome: string; whatsapp: string | null; cor_primaria: string | null; pix_chave: string | null };
 
 export function Pedido() {
   const { slug, id } = useParams<{ slug: string; id: string }>();
@@ -70,7 +71,7 @@ export function Pedido() {
   }, [id]);
 
   useEffect(() => {
-    supabase.from("empresas").select("nome, whatsapp, cor_primaria").eq("slug", slug).maybeSingle()
+    supabase.from("empresas").select("nome, whatsapp, cor_primaria, pix_chave").eq("slug", slug).maybeSingle()
       .then(({ data }) => setEmpresa(data));
   }, [slug]);
 
@@ -176,6 +177,8 @@ export function Pedido() {
           )}
         </dl>
       </section>
+
+      {p.forma_pagamento === "pix" && !p.pago && p.status !== "cancelado" && empresa?.pix_chave && <ChavePix chave={empresa.pix_chave} />}
 
       {empresa?.whatsapp && (
         <a href={`https://wa.me/${empresa.whatsapp}?text=${encodeURIComponent(mensagemWhatsApp(p, `${SITE_URL}/${slug}/pedido/${id}`, cliente))}`}

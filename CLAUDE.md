@@ -181,3 +181,5 @@ O garçom escolhe o nome e digita o PIN; `/api/garcom/login` busca o e-mail com 
   junta os cadastros duplicados com/sem o 9 (pedidos, cupons, envios e pontos) e corrige os telefones antigos.
 - `033_cupom_vale_o_dia.sql`: cupom do recuperador vale até 23:59:59 (`America/Cuiaba`) do dia SEGUINTE ao que a mensagem mostra (1 dia de folga sem avisar;
   a rota anuncia validade − 1 dia), não mais até a hora do envio; estende os já enviados e não usados (inclusive os vencidos ontem e hoje). Rodar uma vez só.
+- `034_pix_chave.sql`: `empresas.pix_chave` (Configurações ▸ Métodos de pagamento). Com Pix escolhido, o checkout e a página do pedido (não pago) mostram a chave com "Copiar".
+  Rodar ANTES de publicar o código (o cardápio passa a ler a coluna).

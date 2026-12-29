@@ -42,6 +42,7 @@ create table empresas (
                      cardinality(formas_pagamento) >= 1
                      and formas_pagamento <@ array['dinheiro', 'pix', 'cartao_credito', 'cartao_debito']
                    ),
+  pix_chave        text constraint empresas_pix_chave_tamanho check (char_length(pix_chave) <= 100), -- checkout e página do pedido
   tempo_entrega_min integer check (tempo_entrega_min >= 0),   -- minutos
   tempo_entrega_max integer check (tempo_entrega_max >= 0),
   tempo_retirada    integer check (tempo_retirada >= 0),

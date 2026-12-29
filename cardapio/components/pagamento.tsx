@@ -1,6 +1,7 @@
 "use client";
 
-import { Banknote, CreditCard, QrCode } from "lucide-react";
+import { useState } from "react";
+import { Banknote, Check, Copy, CreditCard, QrCode } from "lucide-react";
 import { brl, FORMAS, type FormaPagamento, TODAS_FORMAS } from "@/lib/tipos";
 
 const ICONES: Record<FormaPagamento, typeof Banknote> = {
@@ -55,3 +56,27 @@ export function CampoTroco({ total, valor, mudar }: { total: number; valor: stri
 // Converte o texto do troco para número (ou null). Use antes de enviar.
 export const trocoNumero = (v: string | null) => (v ? Number(v.replace(",", ".")) || null : null);
 export const trocoInvalido = (v: string | null, total: number) => v !== null && !(Number((v || "0").replace(",", ".")) >= total);
+
+// Chave Pix da loja com botão de copiar (checkout e página do pedido). Sem clipboard, a chave fica selecionável.
+export function ChavePix({ chave }: { chave: string }) {
+  const [copiada, setCopiada] = useState<boolean | null>(null);
+  async function copiar() {
+    try { await navigator.clipboard.writeText(chave); setCopiada(true); } catch { setCopiada(false); }
+  }
+  return (
+    <div className="space-y-2 rounded-2xl border border-neutral-200 p-3 text-sm">
+      <p className="font-medium">Chave Pix da loja</p>
+      <div className="flex items-center gap-2">
+        <code className="min-w-0 flex-1 break-all rounded-lg bg-neutral-100 px-2 py-2 text-neutral-900 select-all">{chave}</code>
+        <button type="button" onClick={copiar}
+          className="flex h-11 shrink-0 items-center gap-1 rounded-xl bg-[var(--cor)] px-3 font-semibold text-white">
+          {copiada ? <Check className="size-4" /> : <Copy className="size-4" />} {copiada ? "Copiada" : "Copiar"}
+        </button>
+      </div>
+      <p className="text-neutral-500" aria-live="polite">
+        {copiada === false ? "Não deu para copiar: toque e segure na chave para copiar. " : ""}
+        Pague no app do seu banco e envie o comprovante pelo WhatsApp da loja.
+      </p>
+    </div>
+  );
+}

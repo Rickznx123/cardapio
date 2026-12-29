@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Bike, ChevronLeft, Store } from "lucide-react";
 import { LinhaEditor } from "@/components/linha";
 import { AceiteLegal } from "@/components/links-legais";
-import { CampoTroco, EscolhaPagamento, trocoInvalido, trocoNumero } from "@/components/pagamento";
+import { CampoTroco, ChavePix, EscolhaPagamento, trocoInvalido, trocoNumero } from "@/components/pagamento";
 import { gravar } from "@/lib/armazenado";
 import { mascaraTelefone } from "@/lib/telefone";
 import { type LinhaCarrinho, paraRpc } from "@/lib/linhas";
@@ -298,7 +298,9 @@ export function Checkout({ empresa, statusLoja, statusErro, bairros, linhas, por
                 <h2 className="font-semibold">Como vai pagar?</h2>
                 <EscolhaPagamento formas={empresa.formas_pagamento} valor={forma} mudar={(f) => { setForma(f); if (f !== "dinheiro") setTroco(null); }} />
                 {forma === "dinheiro" && <CampoTroco total={total} valor={troco} mudar={setTroco} />}
-                <p className="text-xs text-neutral-500">O pagamento é feito na entrega ou na retirada.</p>
+                {forma === "pix" && empresa.pix_chave
+                  ? <ChavePix chave={empresa.pix_chave} />
+                  : <p className="text-xs text-neutral-500">O pagamento é feito na entrega ou na retirada.</p>}
               </section>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium">Observação do pedido (opcional)</span>

@@ -4,7 +4,7 @@ import { Banknote, CreditCard, QrCode } from "lucide-react";
 import { toast } from "@/components/toast";
 import { FORMAS, type FormaPagamento, TODAS_FORMAS } from "@/lib/tipos";
 import type { Empresa } from "../configuracoes";
-import { card, supabase } from "../ui";
+import { card, input, supabase } from "../ui";
 
 const ICONES: Record<FormaPagamento, typeof Banknote> = { dinheiro: Banknote, pix: QrCode, cartao_credito: CreditCard, cartao_debito: CreditCard };
 
@@ -19,6 +19,20 @@ export function Pagamentos({ empresa, mudou }: { empresa: Empresa; mudou: (e: Em
     const { error } = await supabase.from("empresas").update({ formas_pagamento: novas }).eq("id", empresa.id);
     if (error) {
       mudou({ ...empresa, formas_pagamento: ativas });
+      return toast.erro(error.message);
+    }
+    toast.salvo();
+  }
+
+  // Salva ao sair do campo; vazio = sem chave (o checkout não mostra o quadro de copiar).
+  async function salvarChave(texto: string) {
+    const nova = texto.trim() || null;
+    if (nova === (empresa.pix_chave ?? null)) return;
+    const antiga = empresa.pix_chave;
+    mudou({ ...empresa, pix_chave: nova });
+    const { error } = await supabase.from("empresas").update({ pix_chave: nova }).eq("id", empresa.id);
+    if (error) {
+      mudou({ ...empresa, pix_chave: antiga });
       return toast.erro(error.message);
     }
     toast.salvo();
@@ -41,6 +55,14 @@ export function Pagamentos({ empresa, mudou }: { empresa: Empresa; mudou: (e: Em
                 <input type="checkbox" role="switch" checked={ligada} onChange={() => alternar(f)} aria-label={FORMAS[f]}
                   className="size-5 accent-rose-600" />
               </label>
+              {f === "pix" && ligada && (
+                <label className="block px-4 pb-4">
+                  <span className="mb-1 block text-sm font-medium">Chave Pix (o cliente copia no checkout)</span>
+                  <input key={empresa.pix_chave ?? ""} defaultValue={empresa.pix_chave ?? ""} maxLength={100}
+                    placeholder="CPF, CNPJ, celular, e-mail ou chave aleatória"
+                    onBlur={(e) => salvarChave(e.target.value)} className={input} />
+                </label>
+              )}
             </li>
           );
         })}

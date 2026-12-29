@@ -30,7 +30,7 @@ async function Conteudo({ params }: { params: Promise<{ slug: string }> }) {
   return <Cardapio {...dados.props} />;
 }
 
-const EMPRESA = "id, nome, slug, logo_url, cor_primaria, whatsapp, endereco, capa_url, descricao, horario_texto, aceita_entrega, aceita_retirada, formas_pagamento, tempo_entrega_min, tempo_entrega_max, tempo_retirada, horarios";
+const EMPRESA = "id, nome, slug, logo_url, cor_primaria, whatsapp, endereco, capa_url, descricao, horario_texto, aceita_entrega, aceita_retirada, formas_pagamento, pix_chave, tempo_entrega_min, tempo_entrega_max, tempo_retirada, horarios";
 const ITEM = "id, categoria_id, nome, descricao, preco, foto_url, disponivel, destaque, ponto_carne_ativo, ponto_carne_opcoes, ponto_carne_obrigatorio, grupo_adicional_id";
 
 // Tudo o que a página mostra, em cache por slug (só dados públicos, que o anon já lê pela RLS).
